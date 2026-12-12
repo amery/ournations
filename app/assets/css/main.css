@@ -74,6 +74,22 @@ h2 {
 .dock {
   position: absolute;
   z-index: 2;
+  pointer-events: none;
+}
+
+.dock > * {
+  pointer-events: auto;
+}
+
+.brand__row {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.brand__about-toggle {
+  display: none;
 }
 
 .dock--left {
@@ -184,25 +200,55 @@ button {
 
 @media (width <= 900px) {
   .brand {
+    top: 0.75rem;
     right: 1rem;
+    left: 1rem;
     max-width: none;
+    padding: 0.55rem 0.9rem;
+  }
+
+  .brand h1 {
+    font-size: 1.05rem;
+  }
+
+  .brand__tagline,
+  .brand__about-link {
+    display: none;
+  }
+
+  .brand__about-toggle {
+    display: inline;
   }
 
   .dock--left {
     top: auto;
     bottom: 9rem;
+    left: 1rem;
     width: calc(100% - 2rem);
-    max-height: 40dvh;
+    max-height: 45dvh;
     overflow: auto;
   }
 
   .dock--right {
-    top: 7rem;
+    top: 4.25rem;
+    right: 1rem;
     width: calc(100% - 2rem);
+    max-height: calc(100dvh - 15rem);
+    overflow: auto;
   }
 
   .dock--bottom {
     right: 1rem;
     left: 1rem;
+  }
+
+  /* Pinch-zoom replaces the buttons; keep attribution visible above the scrubber. */
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group,
+  .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale {
+    display: none;
+  }
+
+  .maplibregl-ctrl-bottom-right {
+    bottom: 9rem;
   }
 }

@@ -15,15 +15,19 @@ function registerGlobe(map: MapLibreMap | undefined) {
 async function captureGlobe(scale = 2): Promise<string | undefined> {
   const map = current;
   if (!map) return undefined;
-  const original = window.devicePixelRatio;
-  map.setPixelRatio(original * scale);
-  await new Promise<void>((resolve) => map.once('idle', () => resolve()));
-  const url = await new Promise<string>((resolve) => {
-    map.once('render', () => resolve(map.getCanvas().toDataURL('image/png')));
-    map.triggerRepaint();
-  });
-  map.setPixelRatio(original);
-  return url;
+  // Restore the previous *override* (usually unset), not the current ratio,
+  // so the map keeps following devicePixelRatio afterwards.
+  const previous = map._overridePixelRatio;
+  try {
+    map.setPixelRatio(map.getPixelRatio() * scale);
+    await new Promise<void>((resolve) => map.once('idle', () => resolve()));
+    return await new Promise<string>((resolve) => {
+      map.once('render', () => resolve(map.getCanvas().toDataURL('image/png')));
+      map.triggerRepaint();
+    });
+  } finally {
+    map.setPixelRatio(previous as number);
+  }
 }
 
 /** High-DPI PNG export of the live globe (Phase 4). */

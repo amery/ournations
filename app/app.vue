@@ -13,7 +13,7 @@ const about = ref(false);
 <template>
   <div class="app">
     <ClientOnly>
-      <GlobeCanvas />
+      <GlobeCanvas :years="years" />
       <template #fallback>
         <div class="globe-fallback">
           Loading the world…
@@ -22,11 +22,24 @@ const about = ref(false);
     </ClientOnly>
 
     <header class="brand">
-      <h1>Our Nations</h1>
-      <p>Cultural, linguistic &amp; Indigenous nations — with empires and states as layers, not ground truth.</p>
+      <div class="brand__row">
+        <h1>Our Nations</h1>
+        <button
+          type="button"
+          class="link brand__about-toggle"
+          :aria-expanded="about"
+          @click="about = !about"
+        >
+          {{ about ? 'Hide notes' : 'About' }}
+        </button>
+      </div>
+      <p class="brand__tagline">
+        Cultural, linguistic &amp; Indigenous nations — with empires and states as layers, not ground truth.
+      </p>
       <button
         type="button"
-        class="link"
+        class="link brand__about-link"
+        :aria-expanded="about"
         @click="about = !about"
       >
         {{ about ? 'Hide notes' : 'About the data' }}

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const RAW = 'data-raw';
+let failures = 0;
 mkdirSync(path.join(RAW, 'historical'), { recursive: true });
 
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson';
@@ -29,6 +30,7 @@ for (const [name, url] of jobs) {
   const response = await fetch(url);
   if (!response.ok) {
     console.warn(`FAIL  ${name} (${response.status})`);
+    failures++;
     continue;
   }
   writeFileSync(out, Buffer.from(await response.arrayBuffer()));
@@ -49,6 +51,7 @@ if (nativeLandKey && !existsSync(nativeLandOut)) {
     console.log('ok    native-land-territories');
   } else {
     console.warn(`FAIL  native-land-territories (${response.status})`);
+    failures++;
   }
 } else if (!nativeLandKey) {
   console.log('note  NATIVE_LAND_API_KEY not set — skipping Native Land Digital');
@@ -73,9 +76,15 @@ for (const font of FONTS) {
     const response = await fetch(`${GLYPHS}/${encodeURIComponent(font)}/${range}.pbf`);
     if (!response.ok) {
       console.warn(`FAIL  glyphs ${font} ${range} (${response.status})`);
+      failures++;
       continue;
     }
     writeFileSync(out, Buffer.from(await response.arrayBuffer()));
   }
-  console.log(`ok    glyphs ${font}`);
+  console.log(`done  glyphs ${font}`);
+}
+
+if (failures > 0) {
+  console.error(`${failures} download(s) failed`);
+  process.exitCode = 1;
 }

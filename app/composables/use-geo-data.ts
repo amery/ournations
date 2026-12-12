@@ -1,6 +1,6 @@
 import type { FeatureCollection, Geometry } from 'geojson';
 
-import type { DataManifest, HistoricalProperties } from '#shared/types/geo';
+import type { HistoricalProperties } from '#shared/types/geo';
 
 import { hueFromString } from '~/utils/colour';
 
@@ -17,11 +17,6 @@ function cachedJson<T>(url: string): Promise<T> {
     pending.catch(() => cache.delete(url));
   }
   return pending;
-}
-
-/** Load the data manifest written by `scripts/build-data.mjs`. */
-function loadManifest() {
-  return cachedJson<DataManifest>('/data/manifest.json');
 }
 
 /**
@@ -41,7 +36,7 @@ async function loadHistorical(year: number) {
 function prefetchAround(years: number[], year: number) {
   const index = years.indexOf(year);
   for (const neighbour of [years[index - 1], years[index + 1]]) {
-    if (neighbour !== undefined) void loadHistorical(neighbour);
+    if (neighbour !== undefined) loadHistorical(neighbour).catch(() => undefined);
   }
 }
 
@@ -50,5 +45,5 @@ function prefetchAround(years: number[], year: number) {
  * `scripts/build-data.mjs` and served statically from `/data/`.
  */
 export function useGeoData() {
-  return { historical: loadHistorical, manifest: loadManifest, prefetchAround };
+  return { historical: loadHistorical, prefetchAround };
 }

@@ -13,6 +13,26 @@ const rows: { description: string; key: LayerKey; label: string }[] = [
 
 const exporting = ref(false);
 
+/**
+ * `undefined` = not chosen yet: CSS decides (collapsed on small screens, open
+ * otherwise), which avoids a flash of the wrong state during hydration.
+ */
+const open = useState<boolean | undefined>('layers-open', () => undefined);
+const narrow = ref(false);
+const expanded = computed(() => open.value ?? !narrow.value);
+
+onMounted(() => {
+  const query = globalThis.matchMedia('(width <= 900px)');
+  narrow.value = query.matches;
+  query.addEventListener('change', (event) => {
+    narrow.value = event.matches;
+  });
+});
+
+function toggle() {
+  open.value = !expanded.value;
+}
+
 async function exportPng() {
   exporting.value = true;
   try {
@@ -31,95 +51,173 @@ async function exportPng() {
 <template>
   <section
     class="panel layers"
+    :class="{ 'layers--open': open === true, 'layers--closed': open === false }"
     aria-labelledby="layers-heading"
   >
-    <header class="panel__header">
+    <header class="panel__header layers__header">
       <h2 id="layers-heading">
-        Layers
+        <button
+          type="button"
+          class="layers__toggle-panel"
+          :aria-expanded="expanded"
+          aria-controls="layers-body"
+          @click="toggle"
+        >
+          Layers
+          <span
+            class="layers__chevron"
+            aria-hidden="true"
+          >▾</span>
+        </button>
       </h2>
       <button
         type="button"
-        class="link"
+        class="link layers__reset"
         @click="reset"
       >
         Reset
       </button>
     </header>
 
-    <ol class="layers__list">
-      <li
-        v-for="row in [...rows].reverse()"
-        :key="row.key"
-        class="layers__row"
-        :class="`layers__row--${row.key}`"
-      >
-        <label class="layers__toggle">
+    <div
+      id="layers-body"
+      class="layers__body"
+    >
+      <ol class="layers__list">
+        <li
+          v-for="row in [...rows].reverse()"
+          :key="row.key"
+          class="layers__row"
+          :class="`layers__row--${row.key}`"
+        >
+          <label class="layers__toggle">
+            <input
+              v-model="layers[row.key].visible"
+              type="checkbox"
+            >
+            <span>
+              <strong>{{ row.label }}</strong>
+              <small>{{ row.description }}</small>
+            </span>
+          </label>
           <input
-            v-model="layers[row.key].visible"
-            type="checkbox"
+            v-model.number="layers[row.key].opacity"
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            :disabled="!layers[row.key].visible"
+            :aria-label="`${row.label} opacity`"
           >
-          <span>
-            <strong>{{ row.label }}</strong>
-            <small>{{ row.description }}</small>
-          </span>
-        </label>
+        </li>
+      </ol>
+
+      <label class="layers__option">
         <input
-          v-model.number="layers[row.key].opacity"
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          :disabled="!layers[row.key].visible"
-          :aria-label="`${row.label} opacity`"
+          v-model="autoLens"
+          type="checkbox"
         >
-      </li>
-    </ol>
+        <span>
+          <strong>Auto imperial lens</strong>
+          <small>Fade modern borders in from 1815 to the 1884 Berlin Conference</small>
+        </span>
+      </label>
 
-    <label class="layers__option">
-      <input
-        v-model="autoLens"
-        type="checkbox"
-      >
-      <span>
-        <strong>Auto imperial lens</strong>
-        <small>Fade modern borders in from 1815 to the 1884 Berlin Conference</small>
-      </span>
-    </label>
-
-    <div class="layers__footer">
-      <div
-        class="segmented"
-        role="group"
-        aria-label="Projection"
-      >
+      <div class="layers__footer">
+        <div
+          class="segmented"
+          role="group"
+          aria-label="Projection"
+        >
+          <button
+            type="button"
+            :aria-pressed="projection === 'globe'"
+            @click="projection = 'globe'"
+          >
+            Globe
+          </button>
+          <button
+            type="button"
+            :aria-pressed="projection === 'mercator'"
+            @click="projection = 'mercator'"
+          >
+            Flat
+          </button>
+        </div>
         <button
           type="button"
-          :aria-pressed="projection === 'globe'"
-          @click="projection = 'globe'"
+          class="button"
+          :disabled="exporting"
+          @click="exportPng"
         >
-          Globe
-        </button>
-        <button
-          type="button"
-          :aria-pressed="projection === 'mercator'"
-          @click="projection = 'mercator'"
-        >
-          Flat
+          {{ exporting ? 'Rendering…' : 'Export PNG' }}
         </button>
       </div>
-      <button
-        type="button"
-        class="button"
-        :disabled="exporting"
-        @click="exportPng"
-      >
-        {{ exporting ? 'Rendering…' : 'Export PNG' }}
-      </button>
     </div>
   </section>
 </template>
 
 <style scoped>
+.layers__header {
+  margin-bottom: 0.6rem;
+}
+
+.layers__toggle-panel {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.layers__chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+
+.layers--closed {
+  width: fit-content;
+}
+
+.layers--closed .layers__header {
+  margin-bottom: 0;
+}
+
+.layers--closed .layers__chevron {
+  transform: rotate(-90deg);
+}
+
+.layers--closed .layers__body,
+.layers--closed .layers__reset {
+  display: none;
+}
+
+@media (width <= 900px) {
+  .layers:not(.layers--open) {
+    width: fit-content;
+    padding: 0.55rem 0.9rem;
+  }
+
+  .layers:not(.layers--open) .layers__header {
+    margin-bottom: 0;
+  }
+
+  .layers:not(.layers--open) .layers__chevron {
+    transform: rotate(-90deg);
+  }
+
+  .layers:not(.layers--open) .layers__body,
+  .layers:not(.layers--open) .layers__reset {
+    display: none;
+  }
+}
+
 .layers__list {
   display: grid;
   gap: 0.6rem;

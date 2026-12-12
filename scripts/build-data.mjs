@@ -62,7 +62,7 @@ for (const nation of NATIONS) {
   }
 }
 if (unmatched.length > 0) {
-  console.warn(`Unmatched selectors:\n  ${unmatched.path.join('\n  ')}`);
+  console.warn(`Unmatched selectors:\n  ${unmatched.join('\n  ')}`);
 }
 writeFileSync(`${TMP}/cultural-tagged.geojson`, JSON.stringify({ features: tagged, type: 'FeatureCollection' }));
 await run(`-i ${TMP}/cultural-tagged.geojson -dissolve2 id copy-fields=name,endonym,family,familyLabel,hue,note,source,tier -simplify 12% keep-shapes -clean -o ${TMP}/cultural-proxy.geojson ${PRECISION}`);
@@ -76,7 +76,7 @@ if (existsSync(nativeLandPath)) {
   for (const feature of readJson(`${TMP}/native-land.geojson`).features) {
     const p = feature.properties ?? {};
     feature.properties = {
-      colorHint: p.color ?? '',
+      ...(p.color ? { colorHint: p.color } : {}),
       endonym: '',
       family: 'native_land',
       familyLabel: 'Native Land Digital',
@@ -106,7 +106,7 @@ if (existsSync(gregPath)) {
       id: `greg-${index}`,
       name: p.G1SHORTNAM ?? p.GROUP1,
       note: '',
-      secondaryGroups: [p.G2SHORTNAM ?? p.GROUP2, p.G3SHORTNAM ?? p.GROUP3].filter(Boolean).path.join('|'),
+      secondaryGroups: [p.G2SHORTNAM ?? p.GROUP2, p.G3SHORTNAM ?? p.GROUP3].filter(Boolean).join('|'),
       source: 'greg',
       tier: 3,
     };

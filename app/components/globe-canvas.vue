@@ -26,8 +26,13 @@ import {
   QUERY_LAYERS,
 } from '~/utils/map-style';
 
+const props = defineProps<{
+  /** Snapshot years available under /data/historical/, ascending. */
+  years: number[]
+}>();
+
 const { inspection, layers, modernOpacity, projection, year } = useNationLayers();
-const { historical, manifest, prefetchAround } = useGeoData();
+const { historical, prefetchAround } = useGeoData();
 const { register } = useGlobeSnapshot();
 
 const container = useTemplateRef<HTMLDivElement>('map-root');
@@ -35,7 +40,6 @@ const loading = ref(true);
 const failure = ref<string>();
 let map: maplibregl.Map | undefined;
 let hovered: number | string | undefined;
-let years: number[] = [];
 
 /** Effective opacity for a stratum, honouring visibility and auto-lens. */
 function strength(key: LayerKey): number {
@@ -68,14 +72,20 @@ function applyPaint() {
   }
 }
 
+function reportFailure(error: unknown) {
+  failure.value = error instanceof Error ? error.message : String(error);
+  loading.value = false;
+}
+
 async function loadYear(target: number) {
-  if (!map) return;
+  const { years } = props;
   const snapshot = years.includes(target) ?
     target :
     years.findLast((candidate) => candidate <= target) ?? years[0];
   if (snapshot === undefined) return;
   const collection = await historical(snapshot);
-  if (year.value !== target) return; // a newer request superseded this one
+  // The map may have unmounted, or a newer year been requested, meanwhile.
+  if (!map || year.value !== target) return;
   (map.getSource('historical') as GeoJSONSource | undefined)?.setData(collection);
   prefetchAround(years, snapshot);
 }
@@ -154,16 +164,20 @@ onMounted(async () => {
 
     map.on('load', async () => {
       if (!map) return;
+      // Start the compact attribution collapsed (the ⓘ button still opens it).
+      map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
       applyPaint();
       map.setProjection({ type: projection.value });
-      const [data, cultural] = await Promise.all([
-        manifest(),
-        $fetch<FeatureCollection>('/data/cultural.geojson', { responseType: 'json' }),
-      ]);
-      years = data.historicalYears;
-      (map.getSource('cultural') as GeoJSONSource | undefined)?.setData(cultural);
-      await loadYear(year.value);
-      loading.value = false;
+      try {
+        const [cultural] = await Promise.all([
+          $fetch<FeatureCollection>('/data/cultural.geojson', { responseType: 'json' }),
+          loadYear(year.value),
+        ]);
+        (map?.getSource('cultural') as GeoJSONSource | undefined)?.setData(cultural);
+        loading.value = false;
+      } catch (error) {
+        reportFailure(error);
+      }
     });
 
     register(map);
@@ -180,13 +194,16 @@ onMounted(async () => {
     });
     map.on('error', (event) => console.warn('[globe]', event.error.message));
   } catch (error) {
-    failure.value = error instanceof Error ? error.message : String(error);
-    loading.value = false;
+    reportFailure(error);
   }
 });
 
 watch([layers, modernOpacity], applyPaint, { deep: true });
-watch(year, (value) => void loadYear(value));
+watch(year, (value) => {
+  loadYear(value).catch((error: unknown) => {
+    console.warn('[globe] could not load snapshot', value, error);
+  });
+});
 watch(projection, (value) => map?.setProjection({ type: value }));
 
 onBeforeUnmount(() => {
@@ -204,16 +221,17 @@ onBeforeUnmount(() => {
       class="globe__map"
     />
     <div
-      v-if="loading"
+      v-if="failure"
+      class="globe__status globe__status--error"
+      role="alert"
+    >
+      The globe could not load: {{ failure }}
+    </div>
+    <div
+      v-else-if="loading"
       class="globe__status"
     >
       Loading the world…
-    </div>
-    <div
-      v-else-if="failure"
-      class="globe__status globe__status--error"
-    >
-      WebGL map failed to start: {{ failure }}
     </div>
   </div>
 </template>

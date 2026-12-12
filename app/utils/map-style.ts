@@ -13,7 +13,7 @@ export const LAYER_IDS = {
   cultural: ['cultural-fill', 'cultural-line', 'cultural-label'],
   historical: ['historical-fill', 'historical-line', 'historical-label'],
   modern: ['modern-fill', 'modern-line'],
-  physical: ['hillshade', 'rivers', 'physical-label'],
+  physical: ['hillshade', 'rivers', 'physical-fill', 'physical-label'],
 } as const;
 
 /** Layers queried by the click inspector, keyed to their stratum. */
@@ -155,7 +155,8 @@ export function createBaseStyle(): StyleSpecification {
     },
     {
       // Tier 1 from the start, tier 2 continental, tier 3 (Cornwall, Navarre…) regional.
-      filter: ['<=', ['get', 'tier'], ['step', ['zoom'], 1, 2.6, 2, 4, 3]],
+      // Zoom in filters is evaluated at integer levels, so keep breakpoints integral.
+      filter: ['<=', ['get', 'tier'], ['step', ['zoom'], 1, 3, 2, 4, 3]],
       id: 'cultural-label',
       layout: {
         'text-field': ['get', 'name'],
