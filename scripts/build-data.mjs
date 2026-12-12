@@ -117,6 +117,9 @@ if (existsSync(gregPath)) {
 
 writeFileSync(`${TMP}/cultural-all.geojson`, JSON.stringify({ features: cultural, type: 'FeatureCollection' }));
 await run(`-i ${TMP}/cultural-all.geojson -clip ${LAND} -o ${OUT}/cultural.geojson ${PRECISION}`);
+// One interior label point per nation; polygon labels would repeat per part
+// (every island of Sakha, Greenland, Nenets…).
+await run(`-i ${OUT}/cultural.geojson -points inner -filter-fields id,name,tier,hue -o ${OUT}/cultural-labels.geojson ${PRECISION}`);
 
 // ── 4. Historical polities (time-drift) ─────────────────────────────────────
 const manifestYears = [];

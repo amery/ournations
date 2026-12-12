@@ -44,10 +44,11 @@ npm run data          # fetch into data-raw/ (git-ignored), then build public/da
 
 ### Cultural layer: what it is and isn't
 
-Without an API key the cultural layer is a **curated set of 53 nations
+Without an API key the cultural layer is a **curated set of 137 nations
 assembled from real Natural Earth admin-1/admin-0 geometry**
-(`scripts/cultural-nations.mjs`): Breizh, Kernow, Euskal Herria, Sápmi,
-Kurdistan, Kongo, Wallmapu and others. These are administrative *proxies*;
+(`scripts/cultural-nations.mjs`) across 23 language families: from Breizh,
+Kernow, Euskal Herria and Sápmi to Circassia, Sakha, Shan, Bangsamoro,
+Darfur, Kongo, Guna Yala and Wallmapu. These are administrative *proxies*;
 each entry carries a note on what the approximation gets wrong, and the
 inspector labels them as approximate.
 

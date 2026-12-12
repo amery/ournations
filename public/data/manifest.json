@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-12T18:45:05.616Z",
+  "builtAt": "2026-12-12T19:28:04.463Z",
   "culturalSources": [
     "admin-proxy"
   ],
@@ -9,7 +9,7 @@
       "hue": 150
     },
     "iberian": {
-      "label": "Iberian / Romance",
+      "label": "Romance",
       "hue": 30
     },
     "vasconic": {
@@ -71,6 +71,30 @@
     "isolate_asia": {
       "label": "Japonic / Ainu",
       "hue": 345
+    },
+    "caucasian": {
+      "label": "Caucasian",
+      "hue": 68
+    },
+    "mongolic": {
+      "label": "Mongolic",
+      "hue": 248
+    },
+    "tai_kadai": {
+      "label": "Tai-Kadai",
+      "hue": 162
+    },
+    "austroasiatic": {
+      "label": "Austroasiatic",
+      "hue": 87
+    },
+    "paleosiberian": {
+      "label": "Paleo-Siberian",
+      "hue": 222
+    },
+    "slavic": {
+      "label": "Slavic (minority)",
+      "hue": 232
     }
   },
   "historicalYears": [

@@ -166,7 +166,7 @@ export function createBaseStyle(): StyleSpecification {
         'text-size': ['interpolate', ['linear'], ['zoom'], 1, ['match', ['get', 'tier'], 1, 12, 10], 6, ['match', ['get', 'tier'], 1, 18, 2, 16, 14]],
       },
       paint: { 'text-color': hsl(60, 22), 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.4 },
-      source: 'cultural',
+      source: 'cultural-labels',
       type: 'symbol',
     },
   ];
@@ -181,13 +181,14 @@ export function createBaseStyle(): StyleSpecification {
       'sky-color': PALETTE.space,
     },
     sources: {
-      cultural: { ...empty, promoteId: 'id' },
-      historical: { ...empty },
-      land: { data: '/data/land.geojson', type: 'geojson' },
-      modern: { data: '/data/modern-states.geojson', type: 'geojson' },
-      physical: { data: '/data/physical-regions.geojson', type: 'geojson' },
-      rivers: { data: '/data/rivers.geojson', type: 'geojson' },
-      terrain: {
+      'cultural': { ...empty, promoteId: 'id' },
+      'cultural-labels': { data: '/data/cultural-labels.geojson', type: 'geojson' },
+      'historical': { ...empty },
+      'land': { data: '/data/land.geojson', type: 'geojson' },
+      'modern': { data: '/data/modern-states.geojson', type: 'geojson' },
+      'physical': { data: '/data/physical-regions.geojson', type: 'geojson' },
+      'rivers': { data: '/data/rivers.geojson', type: 'geojson' },
+      'terrain': {
         attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS Terrain Tiles</a>',
         encoding: 'terrarium',
         maxzoom: 12,

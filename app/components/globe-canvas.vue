@@ -40,6 +40,12 @@ const loading = ref(true);
 const failure = ref<string>();
 let map: maplibregl.Map | undefined;
 let hovered: number | string | undefined;
+/**
+ * Set once the style has loaded. Not `map.isStyleLoaded()`: that also waits
+ * for every source (e.g. streaming terrain tiles), which silently dropped
+ * layer toggles made while tiles were loading.
+ */
+let styleReady = false;
 
 /** Effective opacity for a stratum, honouring visibility and auto-lens. */
 function strength(key: LayerKey): number {
@@ -49,7 +55,7 @@ function strength(key: LayerKey): number {
 }
 
 function applyPaint() {
-  if (!map?.isStyleLoaded()) return;
+  if (!map || !styleReady) return;
   for (const [key, ids] of Object.entries(LAYER_IDS) as [LayerKey, readonly string[]][]) {
     const value = strength(key);
     for (const id of ids) {
@@ -164,6 +170,7 @@ onMounted(async () => {
 
     map.on('load', async () => {
       if (!map) return;
+      styleReady = true;
       // Start the compact attribution collapsed (the ⓘ button still opens it).
       map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
       applyPaint();
@@ -208,6 +215,7 @@ watch(projection, (value) => map?.setProjection({ type: value }));
 
 onBeforeUnmount(() => {
   register(undefined);
+  styleReady = false;
   map?.remove();
   map = undefined;
 });
