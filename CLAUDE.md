@@ -1,0 +1,108 @@
+# CLAUDE.md — Our Nations
+
+3D globe of cultural, linguistic and Indigenous nations. Live at
+<https://ournations.earth> (Cloudflare Workers; `ournations.eu` not yet
+registered). Repo: `amery/ournations`, branch `main`. Pushing to `main`
+deploys production via Workers Builds; other branches get preview URLs at
+`<version>-ournations.apptly.workers.dev`.
+
+## Stack
+
+Nuxt 4 (`app/` dir), Vue 3 `<script setup lang="ts">`, strict TypeScript,
+MapLibre GL 6 (native globe projection), Nitro preset `cloudflare_module`,
+Wrangler 4. Data pipeline: Node scripts + mapshaper.
+
+## Commands
+
+```sh
+npm run dev           # nuxt dev
+npm run lint          # eslint . (must pass)
+npm run typecheck     # nuxt typecheck (must pass)
+npm run build         # nuxt build
+npm run cf:preview    # wrangler dev (runs build first via build.command)
+npm run deploy        # wrangler deploy (runs build first)
+npm run data          # data:fetch (data-raw/, git-ignored) + data:build (public/data/)
+```
+
+Run lint + typecheck + build before every commit.
+
+## Style (@poupe/eslint-config via @nuxt/eslint)
+
+* Single quotes, semicolons, 2-space indent, 1tbs, `(arg) =>` always parenthesised
+* Multiline interface members: no delimiters
+* **Kebab-case filenames everywhere**, including components (`globe-canvas.vue`)
+* Perfectionist sorts imports, object keys, interface members, union types,
+  and `package.json` keys — run `npm run lint:fix`
+* unicorn: no abbreviations (`event` not `e`, `response` not `res`), no
+  `forEach`, `consistent-function-scoping` (hoist helpers to module scope),
+  default import for `node:path`
+* tsdoc comments (`/** … */`)
+* Poupe pins TypeScript `>=6.0.3 <6.1`
+
+## Layout
+
+```text
+app/app.vue                  shell; bundles public/data/manifest.json
+app/components/
+  globe-canvas.vue           MapLibre map, inside <ClientOnly> in app.vue
+  layer-control.vue          toggles, opacity, auto-lens, projection, PNG
+  time-scrubber.vue          snapshot years, playback
+  nation-inspector.vue       stacked click readout
+app/composables/
+  use-nation-layers.ts       useState: layers, year, autoLens, inspection
+  use-geo-data.ts            cached historical snapshots + prefetch
+  use-globe-snapshot.ts      PNG export
+app/utils/map-style.ts       base style, LAYER_IDS, QUERY_LAYERS, OPACITY_PAINT
+shared/types/geo.ts          shared types (#shared/types/geo)
+scripts/cultural-nations.mjs FAMILIES + NATIONS (admin-1/0 selectors)
+scripts/fetch-data.mjs       Natural Earth, historical-basemaps, glyphs
+scripts/build-data.mjs       mapshaper: simplify, clip, dissolve, labels
+public/data, public/fonts    generated; COMMITTED (deploy needs no fetch)
+```
+
+## Data
+
+* Cultural layer = 137 nations assembled from Natural Earth admin units
+  (`admin-proxy`). Add a nation in `scripts/cultural-nations.mjs`, run
+  `npm run data:build`; unmatched selectors are printed. Check exact NE
+  names first (e.g. `Haute-Rhin`, `Mariy-El`, `Northern Areas`).
+* `cultural-labels.geojson`: one interior point per nation (labels would
+  otherwise repeat per polygon part).
+* Native Land (`NATIVE_LAND_API_KEY`) and GREG (`data-raw/greg/GREG.shp`)
+  merge automatically when present — not yet used.
+* `manifest.json` `builtAt` changes on every build: revert it if nothing
+  else in it changed; keep it when FAMILIES change.
+* Historical: aourednik/historical-basemaps (GPL-3.0), 18 snapshots 1500–2010.
+
+## Gotchas (learned the hard way)
+
+* **SSR must not fetch `/data/*`** on Workers: static assets are served by
+  the ASSETS binding, not Nitro, so the request recurses into the renderer
+  (OOM). Import small JSON at build time instead.
+* **MapLibre worker**: import `maplibre-gl/dist/maplibre-gl-worker.mjs?url`
+  and call `setWorkerUrl` — Vite does not emit it otherwise.
+* **Don't use `.client.vue`** for the map: `onMounted` fires before the
+  real template exists. Use a plain component inside `<ClientOnly>`.
+* **Don't gate paint updates on `map.isStyleLoaded()`** — it is false while
+  any source loads; use the component's own `styleReady` flag.
+* Zoom expressions inside `filter` are evaluated at integer zooms.
+* Wrangler `build.command` runs `npm run build` before deploy/dev. A running
+  `wrangler dev` rebuilds on change and holds Nuxt's build lock — stop it
+  before running `nuxt build` manually.
+* ESLint 10 resolves configs per directory: `.nuxt/**` must stay ignored.
+* mapshaper `-rename-fields new=old`; field names are case-sensitive.
+
+## Testing locally (cloud container)
+
+Headless Chromium needs `--enable-unsafe-swiftshader --use-angle=swiftshader
+--ignore-gpu-blocklist`; route through `HTTPS_PROXY` (bypass 127.0.0.1) for
+terrain tiles. Wait for `.globe__status` to detach before screenshots.
+
+## Open ideas
+
+* Link previews: canonical URL, Open Graph tags and a share image
+* Shareable views: year, layers and camera position in the URL
+* Native Land / GREG layers (check Native Land's terms first)
+* Equal Earth / Airocean poster export (d3-geo; MapLibre can't)
+* Historical labels still repeat per polygon part
+* Self-host or replace the AWS terrain tiles if needed
