@@ -3,17 +3,26 @@ import mapshaper from 'mapshaper';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { hueFromString } from './colour.mjs';
 import { FAMILIES, NATIONS } from './cultural-nations.mjs';
 import { YEARS } from './fetch-data-years.mjs';
 
 const RAW = 'data-raw';
 const OUT = 'public/data';
+// Small, committed: bundled into the app at build time.
+const MANIFEST = 'data/manifest.json';
 const TMP = path.join(RAW, '.tmp');
 mkdirSync(path.join(OUT, 'historical'), { recursive: true });
 mkdirSync(TMP, { recursive: true });
 
 const run = (command) => mapshaper.runCommands(command);
-const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const writeJson = (file, value) => writeFileSync(file, JSON.stringify(value));
+/** One feature per line, like mapshaper, so data diffs stay readable. */
+const writeCollection = (file, { features }) => writeFileSync(
+  file,
+  `{"type":"FeatureCollection","features":[\n${features.map((feature) => JSON.stringify(feature)).join(',\n')}]}\n`,
+);
 const LAND = `${RAW}/ne_50m_land.geojson`;
 const PRECISION = 'precision=0.001';
 
@@ -64,7 +73,7 @@ for (const nation of NATIONS) {
 if (unmatched.length > 0) {
   console.warn(`Unmatched selectors:\n  ${unmatched.join('\n  ')}`);
 }
-writeFileSync(`${TMP}/cultural-tagged.geojson`, JSON.stringify({ features: tagged, type: 'FeatureCollection' }));
+writeJson(`${TMP}/cultural-tagged.geojson`, { features: tagged, type: 'FeatureCollection' });
 await run(`-i ${TMP}/cultural-tagged.geojson -dissolve2 id copy-fields=name,endonym,family,familyLabel,hue,note,source,tier -simplify 12% keep-shapes -clean -o ${TMP}/cultural-proxy.geojson ${PRECISION}`);
 
 const cultural = readJson(`${TMP}/cultural-proxy.geojson`).features;
@@ -96,15 +105,21 @@ if (existsSync(nativeLandPath)) {
 const gregPath = `${RAW}/greg/GREG.shp`;
 if (existsSync(gregPath)) {
   await run(`-i ${gregPath} -proj wgs84 -simplify 15% keep-shapes -o ${TMP}/greg.geojson format=geojson ${PRECISION}`);
-  for (const [index, feature] of readJson(`${TMP}/greg.geojson`).features.entries()) {
+  // Ids must survive re-ordering upstream: name + per-name counter.
+  const seenNames = new Map();
+  for (const feature of readJson(`${TMP}/greg.geojson`).features) {
     const p = feature.properties ?? {};
+    const name = p.G1SHORTNAM ?? p.GROUP1 ?? 'unnamed';
+    const slug = String(name).normalize('NFKD').replaceAll(/[^\w]+/g, '-').toLowerCase();
+    const count = (seenNames.get(slug) ?? 0) + 1;
+    seenNames.set(slug, count);
     feature.properties = {
       endonym: '',
       family: 'greg',
       familyLabel: 'GREG ethnic group',
       hue: 60,
-      id: `greg-${index}`,
-      name: p.G1SHORTNAM ?? p.GROUP1,
+      id: `greg-${slug}-${count}`,
+      name,
       note: '',
       secondaryGroups: [p.G2SHORTNAM ?? p.GROUP2, p.G3SHORTNAM ?? p.GROUP3].filter(Boolean).join('|'),
       source: 'greg',
@@ -115,7 +130,7 @@ if (existsSync(gregPath)) {
   console.log('merged GREG');
 }
 
-writeFileSync(`${TMP}/cultural-all.geojson`, JSON.stringify({ features: cultural, type: 'FeatureCollection' }));
+writeJson(`${TMP}/cultural-all.geojson`, { features: cultural, type: 'FeatureCollection' });
 await run(`-i ${TMP}/cultural-all.geojson -clip ${LAND} -o ${OUT}/cultural.geojson ${PRECISION}`);
 // One interior label point per nation; polygon labels would repeat per part
 // (every island of Sakha, Greenland, Nenets…).
@@ -126,12 +141,19 @@ const manifestYears = [];
 for (const year of YEARS) {
   const input = `${RAW}/historical/world_${year}.geojson`;
   if (!existsSync(input)) continue;
-  await run(`-i ${input} -filter 'NAME != null' -filter-fields NAME,SUBJECTO,PARTOF,BORDERPRECISION -rename-fields name=NAME,suzerain=SUBJECTO,partOf=PARTOF,precision=BORDERPRECISION -simplify 15% keep-shapes -clip ${LAND} -o ${OUT}/historical/${year}.geojson ${PRECISION}`);
+  const output = `${OUT}/historical/${year}.geojson`;
+  await run(`-i ${input} -filter 'NAME != null' -filter-fields NAME,SUBJECTO,PARTOF,BORDERPRECISION -rename-fields name=NAME,suzerain=SUBJECTO,partOf=PARTOF,precision=BORDERPRECISION -simplify 15% keep-shapes -clip ${LAND} -o ${output} ${PRECISION}`);
+  // Colour each polity by its suzerain, so an empire's subjects match.
+  const collection = readJson(output);
+  for (const feature of collection.features) {
+    feature.properties.hue = hueFromString(feature.properties.suzerain || feature.properties.name);
+  }
+  writeCollection(output, collection);
   manifestYears.push(year);
 }
 
-writeFileSync(`${OUT}/manifest.json`, `${JSON.stringify({
-  builtAt: new Date().toISOString(),
+// No timestamp: identical inputs give identical output (and release hash).
+writeFileSync(MANIFEST, `${JSON.stringify({
   culturalSources: [
     'admin-proxy',
     ...(existsSync(nativeLandPath) ? ['native-land'] : []),
@@ -140,4 +162,11 @@ writeFileSync(`${OUT}/manifest.json`, `${JSON.stringify({
   families: FAMILIES,
   historicalYears: manifestYears,
 }, undefined, 2)}\n`);
+writeFileSync(`${OUT}/ATTRIBUTION.txt`, `Our Nations data — https://ournations.earth
+
+Physical, modern and cultural (admin-proxy) geometry: Natural Earth, public domain.
+Historical polities: aourednik/historical-basemaps, GPL-3.0
+  https://github.com/aourednik/historical-basemaps
+Cultural nations are approximations assembled from administrative units.
+`);
 console.log('done');

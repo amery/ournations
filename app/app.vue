@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import type { DataManifest } from '#shared/types/geo';
-
-// Bundled at build time: the manifest is tiny and changes only with the data.
-// (Fetching it during SSR on Workers would recurse into the renderer, because
-// static assets are served by the ASSETS binding rather than by Nitro.)
-import manifest from '~~/public/data/manifest.json';
-
-const years = (manifest as DataManifest).historicalYears;
 const about = ref(false);
 </script>
 
 <template>
   <div class="app">
     <ClientOnly>
-      <GlobeCanvas :years="years" />
+      <GlobeCanvas />
       <template #fallback>
         <div class="globe-fallback">
           Loading the world…
@@ -70,7 +62,7 @@ const about = ref(false);
     </div>
 
     <div class="dock dock--bottom">
-      <TimeScrubber :years="years" />
+      <TimeScrubber />
     </div>
   </div>
 </template>

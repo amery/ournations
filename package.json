@@ -10,6 +10,7 @@
     "data": "npm run data:fetch && npm run data:build",
     "data:build": "node scripts/build-data.mjs",
     "data:fetch": "node scripts/fetch-data.mjs",
+    "data:publish": "node scripts/publish-data.mjs",
     "deploy": "wrangler deploy",
     "dev": "nuxt dev",
     "generate": "nuxt generate",

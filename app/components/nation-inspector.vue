@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import type { LayerKey } from '#shared/types/geo';
+import { DIVISION_BY_KEY, isTemporal } from '~/divisions';
 
 const { inspection } = useNationLayers();
 
-const headings: Record<LayerKey, string> = {
-  cultural: 'Cultural / Indigenous nation',
-  historical: 'Historical polity',
-  modern: 'Modern state overlay',
-  physical: 'Physical region',
-};
+const cards = computed(() => (inspection.value?.entries ?? []).map((entry) => {
+  const division = DIVISION_BY_KEY[entry.division];
+  return { ...entry.card, accent: division.accent, heading: division.heading, identity: entry.identity, temporal: isTemporal(division) };
+}));
 
 const coordinates = computed(() => {
   if (!inspection.value) return '';
@@ -47,30 +45,31 @@ const coordinates = computed(() => {
 
       <ol class="inspector__stack">
         <li
-          v-for="(entry, entryIndex) in inspection.entries"
-          :key="`${entry.layer}-${entryIndex}`"
-          :class="`inspector__card inspector__card--${entry.layer}`"
+          v-for="card in cards"
+          :key="card.identity"
+          class="inspector__card"
+          :style="{ '--accent': card.accent }"
         >
           <span class="inspector__kind">
-            {{ headings[entry.layer] }}<template v-if="entry.layer === 'historical'"> · {{ inspection.year }}</template>
+            {{ card.heading }}<template v-if="card.temporal"> · {{ inspection.year }}</template>
           </span>
           <strong class="inspector__title">
             <i
-              v-if="entry.swatch"
+              v-if="card.swatch"
               class="inspector__swatch"
-              :style="{ background: entry.swatch }"
+              :style="{ background: card.swatch }"
             />
-            {{ entry.title }}
+            {{ card.title }}
           </strong>
           <span
-            v-if="entry.subtitle"
+            v-if="card.subtitle"
             class="inspector__subtitle"
-          >{{ entry.subtitle }}</span>
+          >{{ card.subtitle }}</span>
           <p
-            v-if="entry.detail"
+            v-if="card.detail"
             class="inspector__detail"
           >
-            {{ entry.detail }}
+            {{ card.detail }}
           </p>
         </li>
       </ol>
@@ -95,11 +94,6 @@ const coordinates = computed(() => {
   border-radius: 6px;
   background: rgb(255 255 255 / 4%);
 }
-
-.inspector__card--physical { --accent: #b9a27a; }
-.inspector__card--cultural { --accent: #7fd1c7; }
-.inspector__card--historical { --accent: #e0a96d; }
-.inspector__card--modern { --accent: #9aa4b5; }
 
 .inspector__kind {
   color: var(--muted);

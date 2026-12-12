@@ -1,18 +1,12 @@
-import type { InspectorResult, LayerKey, LayerState } from '#shared/types/geo';
+import type { DivisionKey, InspectorResult, LayerState } from '~/divisions';
 
-/** Year the Berlin Conference opened the "Scramble for Africa". */
-export const BERLIN_CONFERENCE = 1884;
-/** Year from which the auto-lens begins fading modern borders in. */
-const AUTO_LENS_START = 1815;
+import { DIVISIONS } from '~/divisions';
 
 export type Projection = 'globe' | 'mercator';
 
-const defaultLayers = (): Record<LayerKey, LayerState> => ({
-  cultural: { opacity: 0.45, visible: true },
-  historical: { opacity: 0.35, visible: true },
-  modern: { opacity: 0.4, visible: true },
-  physical: { opacity: 0.8, visible: true },
-});
+const defaultLayers = () => Object.fromEntries(
+  DIVISIONS.map((division) => [division.key, { ...division.defaults }]),
+) as Record<DivisionKey, LayerState>;
 
 /**
  * Shared, SSR-safe reactive state for the layer stack, the time-drift year and
@@ -25,22 +19,19 @@ export function useNationLayers() {
   const projection = useState<Projection>('projection', () => 'globe');
   const inspection = useState<InspectorResult | undefined>('inspection', () => undefined);
 
-  /**
-   * Opacity the modern-borders overlay should actually render at. With the
-   * auto-lens on, it ramps from 0 (1815) to full strength at the Berlin
-   * Conference, illustrating colonial partition.
-   */
-  const modernOpacity = computed(() => {
-    const base = layers.value.modern.visible ? layers.value.modern.opacity : 0;
-    if (!autoLens.value) return base;
-    const t = (year.value - AUTO_LENS_START) / (BERLIN_CONFERENCE - AUTO_LENS_START);
-    return base * Math.min(1, Math.max(0, t));
-  });
+  /** Effective strength of each division, honouring visibility and auto-lens. */
+  const strengths = computed(() => Object.fromEntries(DIVISIONS.map((division) => {
+    const state = layers.value[division.key];
+    const value = division.strength ?
+      division.strength({ autoLens: autoLens.value, state, year: year.value }) :
+      (state.visible ? state.opacity : 0);
+    return [division.key, value];
+  })) as Record<DivisionKey, number>);
 
   const reset = () => {
     layers.value = defaultLayers();
     autoLens.value = false;
   };
 
-  return { autoLens, inspection, layers, modernOpacity, projection, reset, year };
+  return { autoLens, inspection, layers, projection, reset, strengths, year };
 }

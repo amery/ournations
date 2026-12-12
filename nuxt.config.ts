@@ -1,4 +1,21 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { existsSync, readFileSync } from 'node:fs';
+
+/** Public R2 bucket holding published data releases. */
+const DATA_ORIGIN = 'https://data.ournations.earth';
+const RELEASE = 'data/release.json';
+
+/**
+ * Where the app loads GeoJSON from: the release recorded by
+ * `npm run data:publish`, else the local `public/data/`. Override at
+ * runtime with `NUXT_PUBLIC_DATA_BASE`, e.g. `/data` for unpublished data.
+ */
+function dataBase(): string {
+  if (!existsSync(RELEASE)) return '/data';
+  const { hash } = JSON.parse(readFileSync(RELEASE, 'utf8')) as { hash: string };
+  return `${DATA_ORIGIN}/v/${hash}`;
+}
+
 export default defineNuxtConfig({
   app: {
     head: {
@@ -38,6 +55,10 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/data/**': { headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' } },
+  },
+
+  runtimeConfig: {
+    public: { dataBase: dataBase() },
   },
 
   typescript: { strict: true },

@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import type { LayerKey } from '#shared/types/geo';
+import { DIVISIONS } from '~/divisions';
 
 const { autoLens, layers, projection, reset } = useNationLayers();
 const { capture } = useGlobeSnapshot();
 
-const rows: { description: string; key: LayerKey; label: string }[] = [
-  { description: 'Hillshaded relief & rivers', key: 'physical', label: 'Physical Earth' },
-  { description: 'Enduring cultural & Indigenous homelands', key: 'cultural', label: 'Cultural nations' },
-  { description: 'Polities at the selected year', key: 'historical', label: 'Historical polities' },
-  { description: 'Contemporary state borders, ghosted', key: 'modern', label: 'Modern borders' },
-];
+/** Top of the stack first, as it is drawn. */
+const rows = DIVISIONS.toReversed();
 
 const exporting = ref(false);
 
@@ -85,7 +81,7 @@ async function exportPng() {
     >
       <ol class="layers__list">
         <li
-          v-for="row in [...rows].reverse()"
+          v-for="row in rows"
           :key="row.key"
           class="layers__row"
           :class="`layers__row--${row.key}`"

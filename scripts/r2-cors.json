@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "headers": ["Range"],
+        "methods": ["GET", "HEAD"],
+        "origins": ["*"]
+      },
+      "exposeHeaders": ["Content-Length", "Content-Range", "ETag"],
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

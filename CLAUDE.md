@@ -22,6 +22,7 @@ npm run build         # nuxt build
 npm run cf:preview    # wrangler dev (runs build first via build.command)
 npm run deploy        # wrangler deploy (runs build first)
 npm run data          # data:fetch (data-raw/, git-ignored) + data:build (public/data/)
+npm run data:publish  # upload public/data/ to R2 as v/<hash>/, write data/release.json
 ```
 
 Run lint + typecheck + build before every commit.
@@ -42,23 +43,36 @@ Run lint + typecheck + build before every commit.
 ## Layout
 
 ```text
-app/app.vue                  shell; bundles public/data/manifest.json
+app/app.vue                  shell: brand, docks
+app/divisions/               one file per kind of division + index.ts registry
+  types.ts                   DivisionDefinition, defineDivision, snapshots
 app/components/
   globe-canvas.vue           MapLibre map, inside <ClientOnly> in app.vue
   layer-control.vue          toggles, opacity, auto-lens, projection, PNG
-  time-scrubber.vue          snapshot years, playback
+  time-scrubber.vue          SNAPSHOT_YEARS, playback
   nation-inspector.vue       stacked click readout
 app/composables/
-  use-nation-layers.ts       useState: layers, year, autoLens, inspection
-  use-geo-data.ts            cached historical snapshots + prefetch
+  use-nation-layers.ts       useState: layers, year, autoLens, strengths
+  use-data-url.ts            data path → URL (/data or R2 release)
   use-globe-snapshot.ts      PNG export
-app/utils/map-style.ts       base style, LAYER_IDS, QUERY_LAYERS, OPACITY_PAINT
-shared/types/geo.ts          shared types (#shared/types/geo)
+app/utils/map-style.ts       createStyle(): style assembled from DIVISIONS
+shared/types/geo.ts          data-file schemas (#shared/types/geo)
+data/manifest.json           build output, bundled (years, families)
+data/release.json            published R2 release (absent → /data)
 scripts/cultural-nations.mjs FAMILIES + NATIONS (admin-1/0 selectors)
 scripts/fetch-data.mjs       Natural Earth, historical-basemaps, glyphs
-scripts/build-data.mjs       mapshaper: simplify, clip, dissolve, labels
-public/data, public/fonts    generated; COMMITTED (deploy needs no fetch)
+scripts/build-data.mjs       mapshaper: simplify, clip, dissolve, labels, hues
+scripts/publish-data.mjs     wrangler r2 object put, content-hash prefix
+public/data, public/fonts    generated; COMMITTED until R2 is live
 ```
+
+## Divisions
+
+Adding a kind of division = one file in `app/divisions/` + one entry in
+`DIVISIONS` (array order = bottom to top; object-key order is meaningless
+because perfectionist sorts keys). Nothing else should name a division:
+the style, panel, inspector, hover and scrubber iterate the registry. Put
+derived values (colours, ids) in the data build, not the client.
 
 ## Data
 
@@ -70,15 +84,20 @@ public/data, public/fonts    generated; COMMITTED (deploy needs no fetch)
   otherwise repeat per polygon part).
 * Native Land (`NATIVE_LAND_API_KEY`) and GREG (`data-raw/greg/GREG.shp`)
   merge automatically when present — not yet used.
-* `manifest.json` `builtAt` changes on every build: revert it if nothing
-  else in it changed; keep it when FAMILIES change.
+* Builds are reproducible (no timestamps), so the publish hash only changes
+  when the data does. Historical `hue` is computed in the build.
+* R2: public bucket `ournations-data` at `data.ournations.earth`, CORS from
+  `scripts/r2-cors.json`. Files are immutable under `v/<hash>/`; commit
+  `data/release.json` to switch. Once live, `public/data` leaves git.
 * Historical: aourednik/historical-basemaps (GPL-3.0), 18 snapshots 1500–2010.
 
 ## Gotchas (learned the hard way)
 
 * **SSR must not fetch `/data/*`** on Workers: static assets are served by
   the ASSETS binding, not Nitro, so the request recurses into the renderer
-  (OOM). Import small JSON at build time instead.
+  (OOM). Import small JSON at build time instead (`data/manifest.json`).
+* GeoJSON sources are URLs fetched by MapLibre's worker; snapshot changes
+  call `setData(url)` and neighbours are prefetched into the HTTP cache.
 * **MapLibre worker**: import `maplibre-gl/dist/maplibre-gl-worker.mjs?url`
   and call `setWorkerUrl` — Vite does not emit it otherwise.
 * **Don't use `.client.vue`** for the map: `onMounted` fires before the

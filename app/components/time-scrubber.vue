@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { BERLIN_CONFERENCE } from '~/composables/use-nation-layers';
+import {
+  DIVISIONS,
+  isTemporal,
+  SNAPSHOT_YEARS,
+} from '~/divisions';
+import { BERLIN_CONFERENCE } from '~/divisions/modern';
 
-const props = defineProps<{ years: number[] }>();
+const years = SNAPSHOT_YEARS;
 
 const { layers, year } = useNationLayers();
 
 const index = computed({
-  get: () => Math.max(0, props.years.indexOf(year.value)),
+  get: () => Math.max(0, years.indexOf(year.value)),
   set: (value: number) => {
-    const next = props.years[value];
+    const next = years[value];
     if (next !== undefined) year.value = next;
   },
 });
@@ -24,18 +29,20 @@ function stop() {
 
 function play() {
   if (playing.value) return stop();
-  if (index.value >= props.years.length - 1) index.value = 0;
+  if (index.value >= years.length - 1) index.value = 0;
   playing.value = true;
-  layers.value.historical.visible = true;
+  for (const division of DIVISIONS) {
+    if (isTemporal(division)) layers.value[division.key].visible = true;
+  }
   timer = setInterval(() => {
-    if (index.value >= props.years.length - 1) return stop();
+    if (index.value >= years.length - 1) return stop();
     index.value += 1;
   }, 1600);
 }
 
 function step(delta: number) {
   stop();
-  index.value = Math.min(props.years.length - 1, Math.max(0, index.value + delta));
+  index.value = Math.min(years.length - 1, Math.max(0, index.value + delta));
 }
 
 const era = computed(() => {

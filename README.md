@@ -32,15 +32,45 @@ ocean.
 * Hover highlight on cultural nations
 * Globe / flat (Mercator) toggle and 2× PNG export
 
-## Data
+## Divisions
 
-The generated data under `public/data/` and the label glyphs under
-`public/fonts/` are committed, so a deploy only needs `npm run build`.
-To regenerate:
+Each kind of division (physical regions, cultural nations, historical
+polities, modern states…) is one file in `app/divisions/`, registered in
+`app/divisions/index.ts`. A definition holds its sources, MapLibre layers,
+opacity mapping, default state, panel label, inspector card and optional
+hover, attribution and time behaviour; the style, layer panel, inspector and
+time scrubber are all derived from the registry. A source with `years` and a
+`path(year)` follows the time scrubber.
+
+## Data
 
 ```sh
 npm run data          # fetch into data-raw/ (git-ignored), then build public/data/
+npm run data:publish  # upload public/data/ to R2 as v/<content-hash>/
 ```
+
+`npm run data:build` writes the GeoJSON to `public/data/` and a small
+`data/manifest.json` (snapshot years, families) that is bundled into the app.
+Builds are reproducible: unchanged inputs give unchanged files.
+
+Data is served from wherever `runtimeConfig.public.dataBase` points:
+
+* no `data/release.json` → `/data` (the files in `public/data/`, served as
+  static assets);
+* with `data/release.json` → `https://data.ournations.earth/v/<hash>`, a
+  public R2 bucket. `npm run data:publish` uploads every file under a
+  content-hash prefix with `immutable` caching and writes the release file;
+  commit it to switch the site over. Preview deploys can point at a
+  different release from production.
+
+`NUXT_PUBLIC_DATA_BASE` overrides the base at runtime (e.g. `/data` to try
+unpublished data). Label glyphs stay in `public/fonts/`.
+
+R2 setup, once: create the bucket `ournations-data`, connect the custom
+domain `data.ournations.earth`, and apply the CORS policy with
+`npx wrangler r2 bucket cors set ournations-data --file scripts/r2-cors.json`.
+Publishing needs Wrangler credentials (`wrangler login`, or
+`CLOUDFLARE_API_TOKEN` with R2 edit rights plus `CLOUDFLARE_ACCOUNT_ID`).
 
 ### Cultural layer: what it is and isn't
 
