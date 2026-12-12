@@ -15,6 +15,9 @@ import type {
 } from '#shared/types/geo';
 
 import * as maplibregl from 'maplibre-gl';
+// MapLibre 6 loads its web worker from a sibling file; bundlers don't emit it
+// on their own, so ship it as an asset and point MapLibre at it.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 import {
   createBaseStyle,
@@ -131,6 +134,7 @@ function setHover(id: number | string | undefined) {
 onMounted(async () => {
   if (!container.value) return;
   try {
+    maplibregl.setWorkerUrl(workerUrl);
     map = new maplibregl.Map({
       attributionControl: {
         compact: true,
