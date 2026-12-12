@@ -23,11 +23,25 @@ npm run typecheck     # nuxt typecheck (must pass)
 npm run build         # nuxt build
 npm run cf:preview    # wrangler dev (runs build first via build.command)
 npm run deploy        # wrangler deploy (runs build first)
-npm run data          # data:fetch (data-raw/, git-ignored) + data:build (public/data/)
+npm run data:fetch    # upstream → data-raw/ (git-ignored)
+npm run data:import   # data-raw/ → data/divisions/<key>.geojsonl (committed rows)
+npm run data:build    # rows → public/data/<key>.geojson + data/manifest.json
 npm run data:publish  # upload public/data/ to R2 as v/<hash>/, write data/release.json
+npm run data          # fetch + import + build
 ```
 
 Run lint + typecheck + build before every commit.
+
+## Commits
+
+* Every commit must build and deploy on its own: Workers Builds builds
+  every pushed commit (production for `main`, a Preview per branch).
+  Fold fixes into the commit they fix before pushing; rewrite the branch
+  if a pushed commit turns out broken.
+* Commit messages end with the `Co-Authored-By` line only: no
+  `Claude-Session:` trailer or other session links.
+* Check a pushed commit's build:
+  `gh api repos/amery/ournations/commits/<sha>/check-runs`.
 
 ## Style (@poupe/eslint-config via @nuxt/eslint)
 
@@ -47,23 +61,29 @@ Run lint + typecheck + build before every commit.
 ```text
 app/app.vue                  shell: brand, docks
 app/divisions/               one file per kind of division + index.ts registry
-  types.ts                   DivisionDefinition, defineDivision, snapshots
+  types.ts                   DivisionDefinition, defineDivision, DataFile
 app/components/
   globe-canvas.vue           MapLibre map, inside <ClientOnly> in app.vue
   layer-control.vue          toggles, opacity, auto-lens, projection, PNG
-  time-scrubber.vue          SNAPSHOT_YEARS, playback
+  time-scrubber.vue          TIMELINE stops, playback
   nation-inspector.vue       stacked click readout
 app/composables/
   use-nation-layers.ts       useState: layers, year, autoLens, strengths
   use-data-url.ts            data path → URL (/data or R2 release)
   use-globe-snapshot.ts      PNG export
-app/utils/map-style.ts       createStyle(): style assembled from DIVISIONS
-shared/types/geo.ts          data-file schemas (#shared/types/geo)
-data/manifest.json           build output, bundled (years, families)
+app/utils/map-style.ts       createStyle(), date filter, opacity values
+app/utils/map-events.ts      whenSourcesLoaded
+app/utils/timeline.ts        BERLIN_CONFERENCE, DEFAULT_YEAR, eraOf
+shared/types/geo.ts          row schemas (#shared/types/geo)
+data/divisions/<key>.geojsonl the dataset: one row per line (committed)
+data/manifest.json           build output, bundled (timelines)
 data/release.json            published R2 release (absent → /data)
-scripts/cultural-nations.mjs FAMILIES + NATIONS (admin-1/0 selectors)
-scripts/fetch-data.mjs       Natural Earth, historical-basemaps, glyphs
-scripts/build-data.mjs       mapshaper: simplify, clip, dissolve, labels, hues
+scripts/common.mjs           paths, mapshaper, writeRows/checkRows, slug, hue
+scripts/divisions/<key>.mjs  per division: downloads, importRows, build
+scripts/divisions/cultural-nations.mjs  FAMILIES + NATIONS (selectors)
+scripts/fetch-data.mjs       every module's downloads + glyphs
+scripts/import-data.mjs      data-raw/ → rows (optionally only named keys)
+scripts/build-data.mjs       rows → served files, manifest, ATTRIBUTION.txt
 scripts/publish-data.mjs     wrangler r2 object put, content-hash prefix
 public/data                  generated, git-ignored; published to R2
 public/fonts                 generated; committed (same-origin glyphs)
@@ -73,27 +93,52 @@ public/fonts                 generated; committed (same-origin glyphs)
 
 Adding a kind of division = one file in `app/divisions/` + one entry in
 `DIVISIONS` (array order = bottom to top; object-key order is meaningless
-because perfectionist sorts keys). Nothing else should name a division:
-the style, panel, inspector, hover and scrubber iterate the registry. Put
-derived values (colours, ids) in the data build, not the client.
+because perfectionist sorts keys), plus `scripts/divisions/<key>.mjs` for
+its data. Nothing else should name a division: the style, panel,
+inspector, hover and scrubber iterate the registry. Put derived values
+(colours, labels) in the data build, not the client.
+
+* Rows: every row has a unique `id` (promoted to the feature id); time
+  slices share an `entity` and carry `from` (inclusive) / `to` (exclusive)
+  years, either open. `checkRows` enforces ids and `from < to`. One entity
+  may have several simultaneous rows (multi-part polities); the inspector
+  shows one card per entity. Nameless rows get no entity (`slug()` returns
+  `''` for blank/non-Latin names; callers pick a fallback).
+* A missing historical snapshot fails the import (it would otherwise read
+  as an empty world and split every row).
+* A source `{ dated: true, path }` follows the scrubber: `createStyle` and
+  `applyYear` add `dateFilter(year)` to its layers (`setFilter`, no
+  refetch). Scrubber stops = union of dated divisions' `timeline` in the
+  manifest.
+* Layer flags: `query` (inspector), `hover` (feature-state highlight),
+  `opacity` (paint property driven by strength; keep it out of
+  `spec.paint`).
+* One served file per division; tell parts apart with a `part` property
+  (`physical`: region/river; `cultural`: label points) and layer filters.
 
 ## Data
 
-* Cultural layer = 137 nations assembled from Natural Earth admin units
-  (`admin-proxy`). Add a nation in `scripts/cultural-nations.mjs`, run
-  `npm run data:build`; unmatched selectors are printed. Check exact NE
-  names first (e.g. `Haute-Rhin`, `Mariy-El`, `Northern Areas`).
-* `cultural-labels.geojson`: one interior point per nation (labels would
-  otherwise repeat per polygon part).
-* Native Land (`NATIVE_LAND_API_KEY`) and GREG (`data-raw/greg/GREG.shp`)
-  merge automatically when present — not yet used.
-* Builds are reproducible (no timestamps), so the publish hash only changes
-  when the data does. Historical `hue` is computed in the build.
-* R2 (live, release `e19c8f135978`): public bucket `ournations-data` at
+* Cultural layer = 137 nations assembled from Natural Earth admin units.
+  Add a nation in `scripts/divisions/cultural-nations.mjs`, run
+  `npm run data:import -- cultural` and `npm run data:build`; unmatched
+  selectors are printed. Check exact NE names first (e.g. `Haute-Rhin`,
+  `Mariy-El`, `Northern Areas`). Label points (`part: 'label'`, one per
+  nation; `symbol-sort-key` = tier) are derived in the build.
+* Import and build are reproducible (no timestamps), so the publish hash
+  only changes when the data does. `hue` (cultural: family; historical:
+  suzerain) is derived in the build, not stored in rows.
+* Historical import: each snapshot simplified on its own with a fixed
+  16 km tolerance (shared borders stay consistent), then identical
+  name/suzerain/partOf/precision/geometry across consecutive snapshots
+  merge into one row: 7,657 features → 3,158 rows. Simplifying the merged
+  rows instead keeps far more points (cross-era intersections are nodes).
+  Served file ≈ 7.7 MB, ≈ 1 MB Brotli from R2, loaded once.
+* R2 (current release: `data/release.json`): public bucket `ournations-data` at
   `data.ournations.earth` with a Cache Rule (eligible for cache) (account
   `4a808e2cfd76cb70894c4c7de65db88d`), CORS from `scripts/r2-cors.json`.
-  Files are immutable under `v/<hash>/`. To change data: `npm run
-  data:build`, `npm run data:publish`, commit `data/release.json`. In a
+  Files are immutable under `v/<hash>/`. To change data: edit
+  `data/divisions/` (or `data:import`), `npm run data:build`,
+  `npm run data:publish`, commit the rows and `data/release.json`. In a
   cloud session the API token is a network secret for api.cloudflare.com:
   run Wrangler with `CLOUDFLARE_API_TOKEN=proxy-injected` and
   `CLOUDFLARE_ACCOUNT_ID` set.
@@ -104,8 +149,9 @@ derived values (colours, ids) in the data build, not the client.
 * **SSR must not fetch `/data/*`** on Workers: static assets are served by
   the ASSETS binding, not Nitro, so the request recurses into the renderer
   (OOM). Import small JSON at build time instead (`data/manifest.json`).
-* GeoJSON sources are URLs fetched by MapLibre's worker; snapshot changes
-  call `setData(url)` and neighbours are prefetched into the HTTP cache.
+* GeoJSON sources are URLs fetched by MapLibre's worker. mapshaper writes a
+  bare GeometryCollection when a layer has no fields: pass
+  `geojson-type=FeatureCollection`.
 * **MapLibre worker**: import `maplibre-gl/dist/maplibre-gl-worker.mjs?url`
   and call `setWorkerUrl` — Vite does not emit it otherwise.
 * **Don't use `.client.vue`** for the map: `onMounted` fires before the
@@ -117,6 +163,10 @@ derived values (colours, ids) in the data build, not the client.
   `wrangler dev` rebuilds on change and holds Nuxt's build lock — stop it
   before running `nuxt build` manually.
 * ESLint 10 resolves configs per directory: `.nuxt/**` must stay ignored.
+* Workers Builds deploys non-production branches with `npx wrangler
+  preview` (Previews, open beta; one per branch, named after it). It fails
+  instantly unless `wrangler.jsonc` has a `previews` block (empty is fine).
+  Build status per commit: `gh api repos/amery/ournations/commits/<sha>/check-runs`.
 * mapshaper `-rename-fields new=old`; field names are case-sensitive.
 
 ## Testing locally (cloud container)
@@ -129,14 +179,19 @@ terrain tiles. Wait for `.globe__status` to detach before screenshots.
 
 Next refactor phases (agreed direction):
 
-* Native Land and GREG as their own divisions (own sources, attribution,
-  outline/hatch style for overlapping territories) instead of being merged
-  into `cultural`
-* Shared feature schema: `kind`, `source`, `group: { scheme, value }`,
-  `validFrom`/`validTo` so any division can follow the scrubber
-* Nation selectors as objects with `exclude` (e.g. Béarn) and hand-drawn
-  polygons; per-division build modules under `scripts/divisions/`
-* PMTiles on R2 (range requests) for large layers; needs tippecanoe
+* GREG as its own division (`scripts/divisions/greg.mjs`), rows marked
+  `recorded: 1964` (Atlas Narodov Mira); shapefile from icr.ethz.ch, which
+  this session's network can't reach (upload or allow the host)
+* Native Land as its own division (needs `NATIVE_LAND_API_KEY`); the old
+  merge into `cultural` was removed
+* Cultural eras: `eras: [{ from, to, select }]` per nation → dated rows
+  (`entity` = nation, `id` = `nation@from`); selectors with `exclude`
+  (e.g. Béarn) and hand-drawn polygons
+* States layer with real dated borders (CShapes 2.0, 1886–2019; check the
+  licence) beside today's ghosted borders
+* Continuous scrubber (any year, ticks at change years), year in the URL
+* PMTiles on R2 (range requests) for large layers; needs tippecanoe. Same
+  rows and date filter.
 
 Other ideas:
 

@@ -43,7 +43,6 @@ const about = ref(false);
         <p>
           <strong>Cultural nations</strong> in this build are approximations assembled from
           Natural Earth administrative units — real boundaries are porous and overlapping.
-          Native Land Digital and GREG layers are merged automatically when their data is present.
         </p>
         <p>
           <strong>Historical polities</strong>: aourednik/historical-basemaps (GPL-3.0).

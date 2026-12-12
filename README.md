@@ -14,8 +14,8 @@ MapLibre GL's native globe projection. Deployed to Cloudflare Workers
 | # | Layer | Treatment | Source |
 | - | ----- | --------- | ------ |
 | 1 | Physical Earth & relief | Land mask, hillshade (incl. bathymetry), rivers, named physical regions | Natural Earth; Mapzen/AWS Terrain Tiles |
-| 2 | Cultural & Indigenous homelands | Soft 45 % colour washes by language family, blurred borders, zoom-gated labels | Curated admin-proxy set; Native Land Digital and GREG when present |
-| 3 | Historical polities | Tinted by suzerain so empires read as one colour; 18 snapshots, 1500–2010 | aourednik/historical-basemaps |
+| 2 | Cultural & Indigenous homelands | Soft 45 % colour washes by language family, blurred borders, zoom-gated labels | Curated admin-proxy set |
+| 3 | Historical polities | Tinted by suzerain so empires read as one colour; time slices from 18 snapshots, 1500–2010 | aourednik/historical-basemaps |
 | 4 | Modern sovereign borders | Dashed wireframe at 40 % opacity; optional auto-lens fades it in 1815 → 1884 | Natural Earth Admin 0 |
 
 All cultural and historical polygons are **clipped to the Natural Earth land
@@ -25,7 +25,8 @@ ocean.
 ## Features
 
 * Independent visibility toggle and opacity slider per layer
-* Time-drift scrubber with playback, era labels and neighbour prefetching
+* Time-drift scrubber with playback and era labels; dated divisions are
+  filtered by year in place, with no download per step
 * Auto imperial lens (modern borders fade in towards the Berlin Conference)
 * Click anywhere: a stacked readout of physical region → cultural nation →
   historical polity (at the selected year) → modern state
@@ -39,19 +40,41 @@ polities, modern states…) is one file in `app/divisions/`, registered in
 `app/divisions/index.ts`. A definition holds its sources, MapLibre layers,
 opacity mapping, default state, panel label, inspector card and optional
 hover, attribution and time behaviour; the style, layer panel, inspector and
-time scrubber are all derived from the registry. A source with `years` and a
-`path(year)` follows the time scrubber.
+time scrubber are all derived from the registry. A source marked `dated`
+follows the time scrubber: its layers show only rows valid at the year.
 
 ## Data
 
-```sh
-npm run data          # fetch into data-raw/ (git-ignored), then build public/data/
-npm run data:publish  # upload public/data/ to R2 as v/<content-hash>/
+The dataset is committed: one file per division in `data/divisions/`, one
+row (a GeoJSON feature) per line. A row is one thing over one span of time:
+
+```json
+{"type":"Feature","properties":{"id":"france@1815","entity":"france","from":1815,"to":1880,"name":"France",…},"geometry":{…}}
 ```
 
-`npm run data:build` writes the GeoJSON to `public/data/` and a small
-`data/manifest.json` (snapshot years, families) that is bundled into the app.
-Builds are reproducible: unchanged inputs give unchanged files.
+`id` is unique within the division; `entity` groups the time slices of one
+thing; `from` is the first year the row is valid and `to` the first year it
+no longer is (either may be absent: open-ended). Undated rows have neither.
+
+```sh
+npm run data:fetch    # upstream sources → data-raw/ (git-ignored)
+npm run data:import   # data-raw/ → data/divisions/<key>.geojsonl (committed)
+npm run data:build    # data/divisions/ → public/data/<key>.geojson + data/manifest.json
+npm run data:publish  # public/data/ → R2 as v/<content-hash>/
+npm run data          # fetch + import + build
+```
+
+Each division's steps live in `scripts/divisions/<key>.mjs`: its upstream
+downloads, `importRows()` and an optional `build(rows)` that derives the
+served file (colours, family labels, label points). `data:build` needs only
+the committed rows, so a hand edit to `data/divisions/` is published with
+`data:build` + `data:publish`. Imports and builds are reproducible:
+unchanged inputs give unchanged files. `data/manifest.json` (each dated
+division's timeline) is bundled into the app.
+
+Historical snapshots are imported as time slices: each snapshot is
+simplified with a fixed tolerance, and a polity with the same name, overlord
+and simplified border in consecutive snapshots becomes one row.
 
 Data is served from wherever `runtimeConfig.public.dataBase` points:
 
@@ -85,14 +108,8 @@ Darfur, Kongo, Guna Yala and Wallmapu. These are administrative *proxies*;
 each entry carries a note on what the approximation gets wrong, and the
 inspector labels them as approximate.
 
-Higher-fidelity sources are merged automatically when present:
-
-* **Native Land Digital** — set `NATIVE_LAND_API_KEY` and run
-  `npm run data`. Check their terms of use and attribution requirements
-  before publishing.
-* **GREG** (ETH Zürich) — download the shapefile from
-  <https://icr.ethz.ch/data/greg/> and unzip so `data-raw/greg/GREG.shp`
-  exists, then `npm run data:build`.
+Higher-fidelity sources (GREG, Native Land Digital) are planned as
+divisions of their own rather than merged into this one.
 
 ### Licences
 

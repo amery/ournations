@@ -1,7 +1,5 @@
 import type { HistoricalProperties } from '#shared/types/geo';
 
-import manifest from '~~/data/manifest.json';
-
 import { FONT, hsl, zoomRamp } from './common';
 import { defineDivision } from './types';
 
@@ -13,7 +11,7 @@ export const historical = defineDivision<'historical', HistoricalProperties>({
   describe: (h) => ({
     subtitle: h.suzerain && h.suzerain !== h.name ? `under ${h.suzerain}` : '',
     swatch: `hsl(${h.hue}, 55%, 55%)`,
-    title: h.name,
+    title: h.name ?? '',
   }),
   description: 'Polities at the selected year',
   heading: 'Historical polity',
@@ -23,11 +21,12 @@ export const historical = defineDivision<'historical', HistoricalProperties>({
   layers: [
     {
       opacity: { base: 1, property: 'fill-opacity' },
-      spec: { id: 'historical-fill', paint: { 'fill-color': hsl(30, 55), 'fill-opacity': 0.35 }, source: 'historical', type: 'fill' },
+      query: true,
+      spec: { id: 'historical-fill', paint: { 'fill-color': hsl(30, 55) }, source: 'historical', type: 'fill' },
     },
     {
       opacity: { base: 1.5, property: 'line-opacity' },
-      spec: { id: 'historical-line', paint: { 'line-color': '#4a3b2a', 'line-opacity': 0.55, 'line-width': 0.6 }, source: 'historical', type: 'line' },
+      spec: { id: 'historical-line', paint: { 'line-color': '#4a3b2a', 'line-width': 0.6 }, source: 'historical', type: 'line' },
     },
     {
       opacity: { base: 1.8, property: 'text-opacity' },
@@ -42,14 +41,13 @@ export const historical = defineDivision<'historical', HistoricalProperties>({
           'text-transform': 'uppercase',
         },
         minzoom: 3,
-        paint: { 'text-color': '#4a3b2a', 'text-halo-color': 'rgba(255,255,255,0.7)', 'text-halo-width': 1, 'text-opacity': 0.75 },
+        paint: { 'text-color': '#4a3b2a', 'text-halo-color': 'rgba(255,255,255,0.7)', 'text-halo-width': 1 },
         source: 'historical',
         type: 'symbol',
       },
     },
   ],
-  queryLayer: 'historical-fill',
   sources: {
-    historical: { path: (year) => `historical/${year}.geojson`, years: manifest.historicalYears },
+    historical: { dated: true, path: 'historical.geojson' },
   },
 });

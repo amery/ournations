@@ -14,7 +14,7 @@ export const physical = defineDivision<'physical', PhysicalProperties>({
   describe: (p) => ({
     detail: [p.subregion, p.region].filter(Boolean).join(' · '),
     subtitle: p.kind,
-    title: p.name,
+    title: p.name ?? '',
   }),
   description: 'Hillshaded relief & rivers',
   heading: 'Physical region',
@@ -28,7 +28,6 @@ export const physical = defineDivision<'physical', PhysicalProperties>({
         id: 'hillshade',
         paint: {
           'hillshade-accent-color': '#5b4e3a',
-          'hillshade-exaggeration': 0.55,
           'hillshade-highlight-color': '#ffffff',
           'hillshade-shadow-color': '#3d3528',
         },
@@ -39,14 +38,24 @@ export const physical = defineDivision<'physical', PhysicalProperties>({
     {
       opacity: { base: 1, property: 'line-opacity' },
       spec: {
+        filter: ['==', ['get', 'part'], 'river'],
         id: 'rivers',
-        paint: { 'line-color': '#6f9bb8', 'line-opacity': 0.8, 'line-width': zoomRamp(1, 0.4, 6, 1.6) },
-        source: 'rivers',
+        paint: { 'line-color': '#6f9bb8', 'line-width': zoomRamp(1, 0.4, 6, 1.6) },
+        source: 'physical',
         type: 'line',
       },
     },
     // Invisible fill so physical regions are queryable by the inspector.
-    { spec: { id: 'physical-fill', paint: { 'fill-color': '#000', 'fill-opacity': 0 }, source: 'physical', type: 'fill' } },
+    {
+      query: true,
+      spec: {
+        filter: ['==', ['get', 'part'], 'region'],
+        id: 'physical-fill',
+        paint: { 'fill-color': '#000', 'fill-opacity': 0 },
+        source: 'physical',
+        type: 'fill',
+      },
+    },
     {
       opacity: { base: 1.2, property: 'text-opacity' },
       spec: {
@@ -67,10 +76,8 @@ export const physical = defineDivision<'physical', PhysicalProperties>({
       },
     },
   ],
-  queryLayer: 'physical-fill',
   sources: {
-    physical: { path: 'physical-regions.geojson' },
-    rivers: { path: 'rivers.geojson' },
+    physical: { path: 'physical.geojson' },
     terrain: {
       attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS Terrain Tiles</a>',
       encoding: 'terrarium',

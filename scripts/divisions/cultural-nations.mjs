@@ -3,8 +3,8 @@
 //
 // IMPORTANT: these are *administrative proxies*, not ethnographic boundaries.
 // They exist so the globe has a meaningful cultural layer without any API key.
-// Higher-fidelity sources (Native Land Digital, GREG) are merged on top when
-// present in data-raw/ — see scripts/build-data.mjs.
+// Higher-fidelity sources (GREG, Native Land Digital) belong in their own
+// divisions. See scripts/divisions/cultural.mjs.
 //
 // Selector forms:
 //   ['ADM1', 'ESP', 'region',   ['Galicia']]       match admin-1 by a property

@@ -30,7 +30,7 @@ async function captureGlobe(scale = 2): Promise<string | undefined> {
   }
 }
 
-/** High-DPI PNG export of the live globe (Phase 4). */
+/** High-DPI PNG export of the live globe. */
 export function useGlobeSnapshot() {
   return { capture: captureGlobe, register: registerGlobe };
 }

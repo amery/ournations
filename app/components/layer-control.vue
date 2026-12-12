@@ -84,7 +84,7 @@ async function exportPng() {
           v-for="row in rows"
           :key="row.key"
           class="layers__row"
-          :class="`layers__row--${row.key}`"
+          :style="{ '--accent': row.accent }"
         >
           <label class="layers__toggle">
             <input
@@ -230,11 +230,6 @@ async function exportPng() {
   border-radius: 6px;
   background: rgb(255 255 255 / 4%);
 }
-
-.layers__row--physical { --accent: #b9a27a; }
-.layers__row--cultural { --accent: #7fd1c7; }
-.layers__row--historical { --accent: #e0a96d; }
-.layers__row--modern { --accent: #9aa4b5; }
 
 .layers__toggle,
 .layers__option {

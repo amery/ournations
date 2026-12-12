@@ -1,119 +1,24 @@
 {
-  "culturalSources": [
-    "admin-proxy"
-  ],
-  "families": {
-    "celtic": {
-      "label": "Celtic",
-      "hue": 150
-    },
-    "romance": {
-      "label": "Romance",
-      "hue": 30
-    },
-    "vasconic": {
-      "label": "Vasconic (isolate)",
-      "hue": 0
-    },
-    "germanic": {
-      "label": "Germanic (minority)",
-      "hue": 210
-    },
-    "uralic": {
-      "label": "Uralic",
-      "hue": 190
-    },
-    "eskaleut": {
-      "label": "Eskimo-Aleut",
-      "hue": 200
-    },
-    "iranian": {
-      "label": "Iranian",
-      "hue": 300
-    },
-    "indic": {
-      "label": "Indo-Aryan",
-      "hue": 330
-    },
-    "dravidian": {
-      "label": "Dravidian",
-      "hue": 20
-    },
-    "sinotibetan": {
-      "label": "Sino-Tibetan / Inner Asian",
-      "hue": 45
-    },
-    "turkic": {
-      "label": "Turkic",
-      "hue": 260
-    },
-    "niger_congo": {
-      "label": "Niger-Congo",
-      "hue": 100
-    },
-    "afroasiatic": {
-      "label": "Afroasiatic",
-      "hue": 55
-    },
-    "nilo_saharan": {
-      "label": "Nilo-Saharan",
-      "hue": 125
-    },
-    "americas": {
-      "label": "Indigenous Americas",
-      "hue": 275
-    },
-    "austronesian": {
-      "label": "Austronesian / Papuan",
-      "hue": 175
-    },
-    "isolate_asia": {
-      "label": "Japonic / Ainu",
-      "hue": 345
-    },
-    "caucasian": {
-      "label": "Caucasian",
-      "hue": 68
-    },
-    "mongolic": {
-      "label": "Mongolic",
-      "hue": 248
-    },
-    "tai_kadai": {
-      "label": "Tai-Kadai",
-      "hue": 162
-    },
-    "austroasiatic": {
-      "label": "Austroasiatic",
-      "hue": 87
-    },
-    "paleosiberian": {
-      "label": "Paleo-Siberian",
-      "hue": 222
-    },
-    "slavic": {
-      "label": "Slavic (minority)",
-      "hue": 232
-    }
-  },
-  "historicalYears": [
-    1500,
-    1530,
-    1600,
-    1650,
-    1700,
-    1715,
-    1783,
-    1800,
-    1815,
-    1880,
-    1900,
-    1914,
-    1920,
-    1938,
-    1945,
-    1960,
-    1994,
-    2010
-  ]
+  "historical": {
+    "timeline": [
+      1500,
+      1530,
+      1600,
+      1650,
+      1700,
+      1715,
+      1783,
+      1800,
+      1815,
+      1880,
+      1900,
+      1914,
+      1920,
+      1938,
+      1945,
+      1960,
+      1994,
+      2010
+    ]
+  }
 }

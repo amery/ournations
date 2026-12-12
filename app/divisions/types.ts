@@ -7,31 +7,38 @@ import type {
 /** Any paint property name accepted by `Map#setPaintProperty`. */
 export type PaintProperty = Parameters<MapLibreMap['setPaintProperty']>[1];
 
-/** A GeoJSON file in the data store, fetched by MapLibre's worker. */
-export interface StaticData {
-  /** Path relative to the data base URL (`/data` or the R2 release). */
+/**
+ * A division's file in the data store (`public/data/<key>.geojson` or the R2
+ * release), fetched by MapLibre's worker. Every row has an `id`, promoted to
+ * the feature id for hover state and the inspector.
+ */
+export interface DataFile {
+  /**
+   * Rows carry `from`/`to` years: the division's layers show only the rows
+   * valid at the scrubber's year.
+   */
+  dated?: boolean
+  /** Path relative to the data base URL. */
   path: string
-  promoteId?: string
 }
 
-/** One GeoJSON file per snapshot year; the source follows the time scrubber. */
-export interface SnapshotData {
-  path: (year: number) => string
-  promoteId?: string
-  /** Available snapshot years, ascending. */
-  years: readonly number[]
-}
-
-/** Data-store files, or any other MapLibre source (e.g. remote raster tiles). */
-export type DivisionSource = SnapshotData | SourceSpecification | StaticData;
+/** A data-store file, or any other MapLibre source (e.g. remote raster tiles). */
+export type DivisionSource = DataFile | SourceSpecification;
 
 export interface DivisionLayer {
   /**
-   * Paint property that carries the stratum's strength: it is set to
-   * `strength × base` (capped at 1), plus `hover` while the pointer is over a
-   * feature of the division's hover layer.
+   * Features highlight under the pointer (feature-state `hover`), and the
+   * pointer becomes a hand.
+   */
+  hover?: boolean
+  /**
+   * Paint property that carries the division's strength: it is set to
+   * `strength × base` (capped at 1), plus `hover` while the pointer is over
+   * the feature. Leave the property out of `spec.paint`.
    */
   opacity?: { base: number; hover?: number; property: PaintProperty }
+  /** Features are reported by the click inspector. */
+  query?: boolean
   spec: LayerSpecification
 }
 
@@ -40,10 +47,11 @@ export interface LayerState {
   visible: boolean
 }
 
-/** Inputs to a stratum's effective strength. */
+/** Inputs to a division's effective strength. */
 export interface StrengthContext {
   autoLens: boolean
-  state: LayerState
+  /** The opacity when visible, else 0. */
+  base: number
   year: number
 }
 
@@ -66,17 +74,12 @@ export interface DivisionDefinition<K extends string = string> {
   /** Credits for the map's attribution control. */
   attribution?: readonly string[]
   defaults: LayerState
-  /** Inspector card for a feature of `queryLayer`. */
+  /** Inspector card for a feature of a `query` layer. */
   describe?: (properties: Record<string, unknown>) => InspectorCard
   /** One-line description in the layer panel. */
   description: string
   /** Heading of the division's inspector cards. */
   heading: string
-  /**
-   * Layer whose features highlight under the pointer (feature-state
-   * `hover`). Its source must give features an id (`promoteId`).
-   */
-  hoverLayer?: string
   key: K
   /** Name in the layer panel. */
   label: string
@@ -84,10 +87,8 @@ export interface DivisionDefinition<K extends string = string> {
   labelRank?: number
   /** Geometry layers bottom to top; symbol layers are lifted above. */
   layers: readonly DivisionLayer[]
-  /** Layer whose features the click inspector reports. */
-  queryLayer?: string
   sources: Readonly<Record<string, DivisionSource>>
-  /** Effective strength, 0–1. Defaults to the opacity when visible. */
+  /** Effective strength, 0–1. Defaults to `base`. */
   strength?: (context: StrengthContext) => number
 }
 
@@ -103,17 +104,12 @@ export function defineDivision<K extends string, P = Record<string, unknown>>(
   return definition as DivisionDefinition<K>;
 }
 
-/** Whether a source is a per-year snapshot series. */
-export function isSnapshot(source: DivisionSource): source is SnapshotData {
-  return 'years' in source;
-}
-
-/** Whether a source is a single data-store file. */
-export function isStaticData(source: DivisionSource): source is StaticData {
+/** Whether a source is a data-store file. */
+export function isDataFile(source: DivisionSource): source is DataFile {
   return 'path' in source && typeof source.path === 'string';
 }
 
-/** The latest snapshot at or before `year`, else the earliest. */
-export function pickSnapshot(years: readonly number[], year: number): number | undefined {
-  return years.findLast((candidate) => candidate <= year) ?? years[0];
+/** Whether a source's rows carry `from`/`to` years. */
+export function isDated(source: DivisionSource | undefined): boolean {
+  return source !== undefined && isDataFile(source) && source.dated === true;
 }

@@ -2,11 +2,15 @@
 import {
   DIVISIONS,
   isTemporal,
-  SNAPSHOT_YEARS,
+  TIMELINE,
 } from '~/divisions';
-import { BERLIN_CONFERENCE } from '~/divisions/modern';
+import { BERLIN_CONFERENCE, eraOf } from '~/utils/timeline';
 
-const years = SNAPSHOT_YEARS;
+const years = TIMELINE;
+const temporal = DIVISIONS.filter((division) => isTemporal(division));
+/** The stop showing the world the Berlin Conference partitioned. */
+const berlinTick = years.findLast((tick) => tick <= BERLIN_CONFERENCE);
+const accent = temporal[0]?.accent;
 
 const { layers, year } = useNationLayers();
 
@@ -31,9 +35,7 @@ function play() {
   if (playing.value) return stop();
   if (index.value >= years.length - 1) index.value = 0;
   playing.value = true;
-  for (const division of DIVISIONS) {
-    if (isTemporal(division)) layers.value[division.key].visible = true;
-  }
+  for (const division of temporal) layers.value[division.key].visible = true;
   timer = setInterval(() => {
     if (index.value >= years.length - 1) return stop();
     index.value += 1;
@@ -45,15 +47,7 @@ function step(delta: number) {
   index.value = Math.min(years.length - 1, Math.max(0, index.value + delta));
 }
 
-const era = computed(() => {
-  const y = year.value;
-  if (y < 1600) return 'Age of contact';
-  if (y < 1800) return 'Early modern empires';
-  if (y < BERLIN_CONFERENCE) return 'Revolutions & consolidation';
-  if (y < 1945) return 'High imperialism';
-  if (y < 1994) return 'Decolonisation';
-  return 'Contemporary';
-});
+const era = computed(() => eraOf(year.value));
 
 onBeforeUnmount(stop);
 </script>
@@ -61,6 +55,7 @@ onBeforeUnmount(stop);
 <template>
   <section
     class="panel scrubber"
+    :style="{ '--accent': accent }"
     aria-label="Time-drift scrubber"
   >
     <div class="scrubber__head">
@@ -109,7 +104,7 @@ onBeforeUnmount(stop);
       <li
         v-for="(tick, tickIndex) in years"
         :key="tick"
-        :class="{ 'is-active': tick === year, 'is-berlin': tick === 1880 }"
+        :class="{ 'is-active': tick === year, 'is-berlin': tick === berlinTick }"
       >
         <button
           type="button"
@@ -154,7 +149,7 @@ onBeforeUnmount(stop);
 
 .scrubber__range {
   width: 100%;
-  accent-color: #e0a96d;
+  accent-color: var(--accent);
 }
 
 .scrubber__ticks {
@@ -181,7 +176,7 @@ onBeforeUnmount(stop);
 }
 
 .scrubber__ticks .is-berlin button {
-  text-decoration: underline dotted #e0a96d;
+  text-decoration: underline dotted var(--accent);
 }
 
 @media (width <= 720px) {

@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import type { DataRelease } from './shared/types/geo';
+
 import { existsSync, readFileSync } from 'node:fs';
 
 /** Public R2 bucket holding published data releases. */
@@ -12,7 +14,7 @@ const RELEASE = 'data/release.json';
  */
 function dataBase(): string {
   if (!existsSync(RELEASE)) return '/data';
-  const { hash } = JSON.parse(readFileSync(RELEASE, 'utf8')) as { hash: string };
+  const { hash } = JSON.parse(readFileSync(RELEASE, 'utf8')) as DataRelease;
   return `${DATA_ORIGIN}/v/${hash}`;
 }
 
