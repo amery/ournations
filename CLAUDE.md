@@ -4,7 +4,9 @@
 <https://ournations.earth> (Cloudflare Workers; `ournations.eu` not yet
 registered). Repo: `amery/ournations`, branch `main`. Pushing to `main`
 deploys production via Workers Builds; other branches get preview URLs at
-`<version>-ournations.apptly.workers.dev`.
+`<version>-ournations.apptly.workers.dev`. GeoJSON is served from R2 at
+`data.ournations.earth` (edge-cached via a Cache Rule); the cloud session
+can't reach `ournations.earth` itself, only `data.ournations.earth`.
 
 ## Stack
 
@@ -87,7 +89,8 @@ derived values (colours, ids) in the data build, not the client.
   merge automatically when present — not yet used.
 * Builds are reproducible (no timestamps), so the publish hash only changes
   when the data does. Historical `hue` is computed in the build.
-* R2: public bucket `ournations-data` at `data.ournations.earth` (account
+* R2 (live, release `e19c8f135978`): public bucket `ournations-data` at
+  `data.ournations.earth` with a Cache Rule (eligible for cache) (account
   `4a808e2cfd76cb70894c4c7de65db88d`), CORS from `scripts/r2-cors.json`.
   Files are immutable under `v/<hash>/`. To change data: `npm run
   data:build`, `npm run data:publish`, commit `data/release.json`. In a
@@ -124,9 +127,21 @@ terrain tiles. Wait for `.globe__status` to detach before screenshots.
 
 ## Open ideas
 
+Next refactor phases (agreed direction):
+
+* Native Land and GREG as their own divisions (own sources, attribution,
+  outline/hatch style for overlapping territories) instead of being merged
+  into `cultural`
+* Shared feature schema: `kind`, `source`, `group: { scheme, value }`,
+  `validFrom`/`validTo` so any division can follow the scrubber
+* Nation selectors as objects with `exclude` (e.g. Béarn) and hand-drawn
+  polygons; per-division build modules under `scripts/divisions/`
+* PMTiles on R2 (range requests) for large layers; needs tippecanoe
+
+Other ideas:
+
 * Link previews: canonical URL, Open Graph tags and a share image
 * Shareable views: year, layers and camera position in the URL
-* Native Land / GREG layers (check Native Land's terms first)
 * Equal Earth / Airocean poster export (d3-geo; MapLibre can't)
 * Historical labels still repeat per polygon part
-* Self-host or replace the AWS terrain tiles if needed
+* Self-host the AWS terrain tiles on R2
