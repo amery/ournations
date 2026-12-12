@@ -47,7 +47,11 @@ const ORDER = DIVISIONS.map((division) => division.key);
 const DATA_SOURCES = DIVISIONS.flatMap((division) =>
   Object.entries(division.sources).filter(([, source]) => isDataFile(source)).map(([id]) => id),
 );
-const ATTRIBUTION = [...new Set(DIVISIONS.flatMap((division) => division.attribution ?? []))];
+const ATTRIBUTION = [...new Set(DIVISIONS.flatMap((division) => division.credits.map(
+  (credit) => `<a href="${credit.url}">${credit.name}</a> (${credit.licence})`,
+)))];
+/** Images divisions' layers use, by id. */
+const IMAGES = new Map(DIVISIONS.flatMap((division) => Object.entries(division.images ?? {})));
 
 function applyPaint() {
   if (!map || !styleReady) return;
@@ -126,6 +130,13 @@ onMounted(() => {
       zoom: 1.6,
     });
     map = created;
+    // Draw a division's image the first time a layer asks for it.
+    created.setMissingStyleImageResolver((id) => {
+      const draw = IMAGES.get(id);
+      if (!draw || created.hasImage(id)) return;
+      const { pixelRatio, ...image } = draw();
+      created.addImage(id, image, { pixelRatio });
+    });
     created.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     created.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 

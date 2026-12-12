@@ -38,8 +38,12 @@ export interface HistoricalProperties extends RowProperties {
   /** Derived from the suzerain in the build, so an empire's subjects match. */
   hue: number
   name?: string
+  /** Corrected rows: what was corrected, or the situation. */
+  note?: string
   partOf?: string
   precision?: number
+  /** Corrected rows: what the row rests on (absent: the upstream snapshot). */
+  source?: string
   suzerain?: string
 }
 
@@ -54,11 +58,23 @@ export interface PhysicalProperties extends RowProperties {
   subregion?: string
 }
 
-/** Properties of `modern.geojson`. */
+/**
+ * Properties of `modern.geojson`: states as the UN defines them, and
+ * disputed areas drawn over them (`scripts/divisions/un-positions.mjs`).
+ */
 export interface ModernProperties extends RowProperties {
-  a3: string
+  /** States: ISO-like admin-0 code. */
+  a3?: string
+  /** Disputed areas: e.g. `occupied`, `breakaway`, `non-self-governing`. */
+  kind?: string
   name: string
-  sovereign: string
+  /** Disputed areas: the UN position, or who administers and who claims it. */
+  note?: string
+  part: 'disputed' | 'state'
+  /** Disputed areas: the UN source the position rests on. */
+  source?: string
+  /** States: the sovereign state. */
+  sovereign?: string
 }
 
 /** Shape of `data/manifest.json`: per division, the years it changes. */

@@ -8,6 +8,16 @@ deploys production via Workers Builds; other branches get preview URLs at
 `data.ournations.earth` (edge-cached via a Cache Rule); the cloud session
 can't reach `ournations.earth` itself, only `data.ournations.earth`.
 
+## Editorial principles
+
+* The site is about nations and peoples. State borders are only a
+  reference, and **UN definitions supersede any government's**: record the
+  UN position in `scripts/divisions/un-positions.mjs`, citing its source.
+* Every claim names its source. Divisions declare `credits` (name, licence,
+  URL); inspector cards add `source` for what a specific claim rests on (a
+  UN resolution, a snapshot year, a correction). Fix upstream errors in a
+  committed table with the reason, never silently.
+
 ## Stack
 
 Nuxt 4 (`app/` dir), Vue 3 `<script setup lang="ts">`, strict TypeScript,
@@ -81,6 +91,8 @@ data/release.json            published R2 release (absent → /data)
 scripts/common.mjs           paths, mapshaper, writeRows/checkRows, slug, hue
 scripts/divisions/<key>.mjs  per division: downloads, importRows, build
 scripts/divisions/cultural-nations.mjs  FAMILIES + NATIONS (selectors)
+scripts/divisions/un-positions.mjs      UN position per disputed area
+scripts/divisions/historical-corrections.mjs  reasoned upstream fixes
 scripts/fetch-data.mjs       every module's downloads + glyphs
 scripts/import-data.mjs      data-raw/ → rows (optionally only named keys)
 scripts/build-data.mjs       rows → served files, manifest, ATTRIBUTION.txt
@@ -114,7 +126,11 @@ inspector, hover and scrubber iterate the registry. Put derived values
   `opacity` (paint property driven by strength; keep it out of
   `spec.paint`).
 * One served file per division; tell parts apart with a `part` property
-  (`physical`: region/river; `cultural`: label points) and layer filters.
+  (`physical`: region/river; `cultural`: label points; `modern`:
+  state/disputed overlay) and layer filters.
+* `images` on a division: pattern images (e.g. `hatch()` for
+  `fill-pattern`) drawn on demand. `describe` may set a card `heading`
+  and `source`; `credits` are required.
 
 ## Data
 
@@ -142,7 +158,21 @@ inspector, hover and scrubber iterate the registry. Put derived values
   cloud session the API token is a network secret for api.cloudflare.com:
   run Wrangler with `CLOUDFLARE_API_TOKEN=proxy-injected` and
   `CLOUDFLARE_ACCOUNT_ID` set.
-* Historical: aourednik/historical-basemaps (GPL-3.0), 18 snapshots 1500–2010.
+* Historical: aourednik/historical-basemaps (GPL-3.0), 18 snapshots 1500–2010,
+  plus `historical-corrections.mjs`: reasoned fixes (upstream draws Israel
+  in 1938 and over the whole former Mandate from 1945) and extra years
+  (1948, 1967) copied from the snapshot before. Territory cuts clip to the
+  upstream polygon, so neighbours keep their shapes; corrected rows are
+  simplified at 1 km (`simplify variable`, used for every snapshot so
+  unchanged borders still match).
+* Modern: Natural Earth 10m admin-0 states, with UN positions applied
+  (`un-positions.mjs`): listed areas move to the state the UN recognises
+  (Crimea → Ukraine, Taiwan → China, Golan → Syria) or to none (Kosovo,
+  Western Sahara); NE countries that are such areas (Taiwan, Somaliland…)
+  are dropped. Disputed areas are overlays (`part: 'disputed'`, hatched)
+  on top of their state, with the UN note and `source`, or NE's note for
+  the other noted claims. NE lists Israel as Palestine's sovereign; the
+  import overrides it. The import fails on an unknown name or state.
 
 ## Gotchas (learned the hard way)
 
@@ -159,6 +189,8 @@ inspector, hover and scrubber iterate the registry. Put derived values
 * **Don't gate paint updates on `map.isStyleLoaded()`** — it is false while
   any source loads; use the component's own `styleReady` flag.
 * Zoom expressions inside `filter` are evaluated at integer zooms.
+* MapLibre 6 has no `styleimagemissing` event: images on demand go through
+  `map.setMissingStyleImageResolver`.
 * Wrangler `build.command` runs `npm run build` before deploy/dev. A running
   `wrangler dev` rebuilds on change and holds Nuxt's build lock — stop it
   before running `nuxt build` manually.

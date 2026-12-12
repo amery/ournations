@@ -5,7 +5,14 @@ const { inspection } = useNationLayers();
 
 const cards = computed(() => (inspection.value?.entries ?? []).map((entry) => {
   const division = DIVISION_BY_KEY[entry.division];
-  return { ...entry.card, accent: division.accent, heading: division.heading, identity: entry.identity, temporal: isTemporal(division) };
+  return {
+    ...entry.card,
+    accent: division.accent,
+    credits: division.credits,
+    heading: entry.card.heading ?? division.heading,
+    identity: entry.identity,
+    temporal: isTemporal(division),
+  };
 }));
 
 const coordinates = computed(() => {
@@ -71,6 +78,26 @@ const coordinates = computed(() => {
           >
             {{ card.detail }}
           </p>
+          <p class="inspector__source">
+            <span class="inspector__source-label">Source</span>
+            <span
+              v-if="card.source"
+              class="inspector__source-claim"
+            >{{ card.source }}</span>
+            <span>
+              <template
+                v-for="(credit, index) in card.credits"
+                :key="credit.url"
+              >
+                <template v-if="index > 0"> · </template>
+                <a
+                  :href="credit.url"
+                  target="_blank"
+                  rel="noopener"
+                >{{ credit.name }}</a> ({{ credit.licence }})
+              </template>
+            </span>
+          </p>
         </li>
       </ol>
     </aside>
@@ -127,6 +154,31 @@ const coordinates = computed(() => {
   color: var(--muted);
   font-size: 0.78rem;
   line-height: 1.4;
+}
+
+.inspector__source {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0.35rem 0 0;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.inspector__source-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.inspector__source-claim {
+  color: #cfd8e3;
+}
+
+.inspector__source a {
+  color: inherit;
 }
 
 .inspector__empty {

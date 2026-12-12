@@ -2,7 +2,7 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 
 import type { CulturalProperties } from '#shared/types/geo';
 
-import { FONT, hsl, NATURAL_EARTH, zoomRamp } from './common';
+import { FONT, hsl, NATURAL_EARTH, ourNations, zoomRamp } from './common';
 import { defineDivision } from './types';
 
 /** Label size by tier: tier 1 largest. */
@@ -16,7 +16,7 @@ const AREAS: ExpressionSpecification = ['!=', ['get', 'part'], 'label'];
 /** Enduring cultural, linguistic and Indigenous homelands. */
 export const cultural = defineDivision<'cultural', CulturalProperties>({
   accent: '#7fd1c7',
-  attribution: [NATURAL_EARTH],
+  credits: [ourNations('Our Nations: nations assembled from Natural Earth admin units', 'scripts/divisions/cultural-nations.mjs'), NATURAL_EARTH],
   defaults: { opacity: 0.45, visible: true },
   describe: (c) => ({
     detail: [c.note, 'Approximate — assembled from administrative units'].filter(Boolean).join(' — '),

@@ -15,8 +15,8 @@ MapLibre GL's native globe projection. Deployed to Cloudflare Workers
 | - | ----- | --------- | ------ |
 | 1 | Physical Earth & relief | Land mask, hillshade (incl. bathymetry), rivers, named physical regions | Natural Earth; Mapzen/AWS Terrain Tiles |
 | 2 | Cultural & Indigenous homelands | Soft 45 % colour washes by language family, blurred borders, zoom-gated labels | Curated admin-proxy set |
-| 3 | Historical polities | Tinted by suzerain so empires read as one colour; time slices from 18 snapshots, 1500–2010 | aourednik/historical-basemaps |
-| 4 | Modern sovereign borders | Dashed wireframe at 40 % opacity; optional auto-lens fades it in 1815 → 1884 | Natural Earth Admin 0 |
+| 3 | Historical polities | Tinted by suzerain so empires read as one colour; time slices from 18 snapshots, 1500–2010, plus documented corrections | aourednik/historical-basemaps; corrections in `scripts/divisions/historical-corrections.mjs` |
+| 4 | Modern state borders | A reference, drawn as the UN defines them: dashed wireframe at 40 % opacity; disputed areas (e.g. occupied Crimea) hatched, with the UN position and its source; optional auto-lens fades it in 1815 → 1884 | Natural Earth Admin 0 and disputed areas; UN positions in `scripts/divisions/un-positions.mjs` |
 
 All cultural and historical polygons are **clipped to the Natural Earth land
 mask at build time**, so coarse historical coastlines never bleed into the
@@ -30,6 +30,8 @@ ocean.
 * Auto imperial lens (modern borders fade in towards the Berlin Conference)
 * Click anywhere: a stacked readout of physical region → cultural nation →
   historical polity (at the selected year) → modern state
+* Every inspector card names its source: the division's data and licence,
+  plus what the claim rests on (a UN resolution, a snapshot year, a correction)
 * Hover highlight on cultural nations
 * Globe / flat (Mercator) toggle and 2× PNG export
 
@@ -75,6 +77,19 @@ division's timeline) is bundled into the app.
 Historical snapshots are imported as time slices: each snapshot is
 simplified with a fixed tolerance, and a polity with the same name, overlord
 and simplified border in consecutive snapshots becomes one row.
+Upstream errors are fixed in `scripts/divisions/historical-corrections.mjs`,
+each with its reason; corrected rows carry a `note` and a `source`. Extra
+years (1948, 1967) are copies of the snapshot before them plus corrections.
+
+### Borders are a reference
+
+The site is about peoples; state borders are only a reference, and UN
+definitions supersede any government's. Natural Earth's default borders
+follow de facto control, so `scripts/divisions/un-positions.mjs` records the
+UN position on each disputed area it changes (Crimea in Ukraine, Golan in
+Syria, Western Sahara in no state…), citing the resolution it rests on.
+Other claims Natural Earth notes keep its holder and are hatched with its
+note.
 
 Data is served from wherever `runtimeConfig.public.dataBase` points:
 
@@ -102,7 +117,7 @@ Publishing needs Wrangler credentials (`wrangler login`, or
 
 Without an API key the cultural layer is a **curated set of 137 nations
 assembled from real Natural Earth admin-1/admin-0 geometry**
-(`scripts/cultural-nations.mjs`) across 23 language families: from Breizh,
+(`scripts/divisions/cultural-nations.mjs`) across 23 language families: from Breizh,
 Kernow, Euskal Herria and Sápmi to Circassia, Sakha, Shan, Bangsamoro,
 Darfur, Kongo, Guna Yala and Wallmapu. These are administrative *proxies*;
 each entry carries a note on what the approximation gets wrong, and the
@@ -114,7 +129,7 @@ divisions of their own rather than merged into this one.
 ### Licences
 
 * Natural Earth — public domain
-* historical-basemaps — GPL-3.0
+* historical-basemaps — GPL-3.0 (the historical rows are a derivative)
 * Terrain tiles — Mapzen / AWS Open Data (see their attribution terms)
 * Noto Sans glyphs — SIL OFL, via protomaps/basemaps-assets
 

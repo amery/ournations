@@ -9,7 +9,7 @@ const LABELLED_KINDS = ['Range/mtn', 'Plateau', 'Desert', 'Basin', 'Peninsula', 
 /** Physical Earth: relief, rivers and named physical regions. */
 export const physical = defineDivision<'physical', PhysicalProperties>({
   accent: '#b9a27a',
-  attribution: [NATURAL_EARTH],
+  credits: [NATURAL_EARTH],
   defaults: { opacity: 0.8, visible: true },
   describe: (p) => ({
     detail: [p.subregion, p.region].filter(Boolean).join(' · '),

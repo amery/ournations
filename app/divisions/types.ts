@@ -4,6 +4,14 @@ import type {
   SourceSpecification,
 } from 'maplibre-gl';
 
+/** Raw RGBA pixels for `Map#addImage`, drawn at `pixelRatio`. */
+export interface PatternImage {
+  data: Uint8Array
+  height: number
+  pixelRatio: number
+  width: number
+}
+
 /** Any paint property name accepted by `Map#setPaintProperty`. */
 export type PaintProperty = Parameters<MapLibreMap['setPaintProperty']>[1];
 
@@ -55,9 +63,23 @@ export interface StrengthContext {
   year: number
 }
 
+/** Where a division's data comes from. */
+export interface Credit {
+  licence: string
+  name: string
+  url: string
+}
+
 /** What a division says about a clicked feature. */
 export interface InspectorCard {
   detail?: string
+  /** Overrides the division's heading for this card. */
+  heading?: string
+  /**
+   * What this card's claim rests on, when more specific than the division's
+   * credits: a UN resolution, a snapshot year, a correction.
+   */
+  source?: string
   subtitle?: string
   swatch?: string
   title: string
@@ -71,8 +93,11 @@ export interface InspectorCard {
 export interface DivisionDefinition<K extends string = string> {
   /** Accent colour of the division's inspector cards. */
   accent: string
-  /** Credits for the map's attribution control. */
-  attribution?: readonly string[]
+  /**
+   * Where the data comes from, primary first: shown on every inspector card
+   * and in the map's attribution control.
+   */
+  credits: readonly Credit[]
   defaults: LayerState
   /** Inspector card for a feature of a `query` layer. */
   describe?: (properties: Record<string, unknown>) => InspectorCard
@@ -80,6 +105,11 @@ export interface DivisionDefinition<K extends string = string> {
   description: string
   /** Heading of the division's inspector cards. */
   heading: string
+  /**
+   * Images the division's layers use (e.g. `fill-pattern`), added to the
+   * map when a layer first asks for them.
+   */
+  images?: Readonly<Record<string, () => PatternImage>>
   key: K
   /** Name in the layer panel. */
   label: string

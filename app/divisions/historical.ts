@@ -1,14 +1,19 @@
 import type { HistoricalProperties } from '#shared/types/geo';
 
-import { FONT, hsl, zoomRamp } from './common';
+import { FONT, hsl, ourNations, zoomRamp } from './common';
 import { defineDivision } from './types';
 
 /** Historical polities, following the time scrubber. */
 export const historical = defineDivision<'historical', HistoricalProperties>({
   accent: '#e0a96d',
-  attribution: ['<a href="https://github.com/aourednik/historical-basemaps">historical-basemaps</a> (GPL-3.0)'],
+  credits: [
+    { licence: 'GPL-3.0', name: 'aourednik/historical-basemaps', url: 'https://github.com/aourednik/historical-basemaps' },
+    ourNations('Our Nations corrections', 'scripts/divisions/historical-corrections.mjs'),
+  ],
   defaults: { opacity: 0.35, visible: true },
   describe: (h) => ({
+    detail: h.note,
+    source: h.source ?? `Snapshot of ${h.from ?? ''}${h.to ? `, shown until ${h.to}` : ''}`,
     subtitle: h.suzerain && h.suzerain !== h.name ? `under ${h.suzerain}` : '',
     swatch: `hsl(${h.hue}, 55%, 55%)`,
     title: h.name ?? '',
