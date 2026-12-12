@@ -1,0 +1,18 @@
+// Cloudflare Workers deployment for Nuxt (nitro preset: cloudflare_module).
+// `npm run deploy` builds and publishes; `npm run cf:preview` runs locally.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ournations",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./.output/public/"
+  },
+  "observability": { "enabled": true }
+  // "routes": [
+  //   { "pattern": "ournations.earth", "custom_domain": true },
+  //   { "pattern": "ournations.eu", "custom_domain": true }
+  // ]
+}

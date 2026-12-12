@@ -1,0 +1,41 @@
+{
+  "name": "ournations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Our Nations — a 3D globe of cultural, linguistic and Indigenous nations, with time-drift historical polities and modern borders as a removable overlay.",
+  "scripts": {
+    "build": "nuxt build",
+    "cf:preview": "nuxt build && wrangler dev",
+    "data": "npm run data:fetch && npm run data:build",
+    "data:build": "node scripts/build-data.mjs",
+    "data:fetch": "node scripts/fetch-data.mjs",
+    "deploy": "nuxt build && wrangler deploy",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "postinstall": "nuxt prepare",
+    "preview": "nuxt preview",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.22.0",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@nuxt/eslint": "^1.17.0",
+    "@poupe/eslint-config": "^0.10.2",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "mapshaper": "^0.8.22",
+    "typescript": "~6.0.3",
+    "vue-tsc": "^3.4.1",
+    "wrangler": "^4.173.1"
+  }
+}

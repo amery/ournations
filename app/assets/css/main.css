@@ -1,0 +1,208 @@
+:root {
+  --bg: #0b1220;
+  --panel: rgb(11 18 32 / 82%);
+  --border: rgb(255 255 255 / 10%);
+  --fg: #e8eef5;
+  --muted: #94a3b8;
+  --brand: #7fd1c7;
+
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#__nuxt {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  height: 100dvh;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+.globe-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, #13243a 0%, #05070d 70%);
+  color: var(--muted);
+}
+
+.brand {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  max-width: 22rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+}
+
+.brand h1 {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.brand p {
+  margin: 0.3rem 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.brand__about p {
+  font-size: 0.75rem;
+}
+
+.dock {
+  position: absolute;
+  z-index: 2;
+}
+
+.dock--left {
+  top: 9.5rem;
+  left: 1rem;
+  width: 18.5rem;
+}
+
+.dock--right {
+  top: 1rem;
+  right: 1rem;
+  width: 20rem;
+}
+
+.dock--bottom {
+  right: 4rem;
+  bottom: 1.5rem;
+  left: 21rem;
+}
+
+.panel {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  font-size: 0.85rem;
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.panel__header h2 {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+button {
+  font: inherit;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.button,
+.segmented button,
+.icon {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 6%);
+  color: var(--fg);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.icon {
+  min-width: 2rem;
+  line-height: 1;
+}
+
+.icon--play {
+  border-color: #e0a96d;
+  color: #e0a96d;
+}
+
+.segmented {
+  display: inline-flex;
+}
+
+.segmented button {
+  border-radius: 0;
+}
+
+.segmented button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.segmented button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--brand);
+  color: #06211d;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 0.65rem;
+}
+
+@media (width <= 900px) {
+  .brand {
+    right: 1rem;
+    max-width: none;
+  }
+
+  .dock--left {
+    top: auto;
+    bottom: 9rem;
+    width: calc(100% - 2rem);
+    max-height: 40dvh;
+    overflow: auto;
+  }
+
+  .dock--right {
+    top: 7rem;
+    width: calc(100% - 2rem);
+  }
+
+  .dock--bottom {
+    right: 1rem;
+    left: 1rem;
+  }
+}
