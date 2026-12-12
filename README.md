@@ -66,6 +66,9 @@ Data is served from wherever `runtimeConfig.public.dataBase` points:
 `NUXT_PUBLIC_DATA_BASE` overrides the base at runtime (e.g. `/data` to try
 unpublished data). Label glyphs stay in `public/fonts/`.
 
+`public/data/` is git-ignored: the deployed site always reads the release
+named in `data/release.json`.
+
 R2 setup, once: create the bucket `ournations-data`, connect the custom
 domain `data.ournations.earth`, and apply the CORS policy with
 `npx wrangler r2 bucket cors set ournations-data --file scripts/r2-cors.json`.

@@ -1,6 +1,0 @@
-Our Nations data — https://ournations.earth
-
-Physical, modern and cultural (admin-proxy) geometry: Natural Earth, public domain.
-Historical polities: aourednik/historical-basemaps, GPL-3.0
-  https://github.com/aourednik/historical-basemaps
-Cultural nations are approximations assembled from administrative units.

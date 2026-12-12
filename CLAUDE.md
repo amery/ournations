@@ -63,7 +63,8 @@ scripts/cultural-nations.mjs FAMILIES + NATIONS (admin-1/0 selectors)
 scripts/fetch-data.mjs       Natural Earth, historical-basemaps, glyphs
 scripts/build-data.mjs       mapshaper: simplify, clip, dissolve, labels, hues
 scripts/publish-data.mjs     wrangler r2 object put, content-hash prefix
-public/data, public/fonts    generated; COMMITTED until R2 is live
+public/data                  generated, git-ignored; published to R2
+public/fonts                 generated; committed (same-origin glyphs)
 ```
 
 ## Divisions
@@ -86,9 +87,13 @@ derived values (colours, ids) in the data build, not the client.
   merge automatically when present — not yet used.
 * Builds are reproducible (no timestamps), so the publish hash only changes
   when the data does. Historical `hue` is computed in the build.
-* R2: public bucket `ournations-data` at `data.ournations.earth`, CORS from
-  `scripts/r2-cors.json`. Files are immutable under `v/<hash>/`; commit
-  `data/release.json` to switch. Once live, `public/data` leaves git.
+* R2: public bucket `ournations-data` at `data.ournations.earth` (account
+  `4a808e2cfd76cb70894c4c7de65db88d`), CORS from `scripts/r2-cors.json`.
+  Files are immutable under `v/<hash>/`. To change data: `npm run
+  data:build`, `npm run data:publish`, commit `data/release.json`. In a
+  cloud session the API token is a network secret for api.cloudflare.com:
+  run Wrangler with `CLOUDFLARE_API_TOKEN=proxy-injected` and
+  `CLOUDFLARE_ACCOUNT_ID` set.
 * Historical: aourednik/historical-basemaps (GPL-3.0), 18 snapshots 1500–2010.
 
 ## Gotchas (learned the hard way)
