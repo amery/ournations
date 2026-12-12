@@ -1,5 +1,20 @@
 <script setup lang="ts">
 const about = ref(false);
+
+const { failure, release } = useDataRelease();
+// Once per page, on the server when rendering: the client reuses it.
+await callOnce('data-release', async () => {
+  try {
+    release.value = await loadDataRelease();
+  } catch (error) {
+    failure.value = error instanceof Error ? error.message : String(error);
+  }
+});
+
+const DATA_REPOSITORY = 'https://github.com/amery/ournations-data';
+const dataLink = computed(() => release.value?.commit ?
+  `${DATA_REPOSITORY}/tree/${release.value.commit}` :
+  DATA_REPOSITORY);
 </script>
 
 <template>
@@ -41,13 +56,25 @@ const about = ref(false);
         class="brand__about"
       >
         <p>
-          <strong>Cultural nations</strong> in this build are approximations assembled from
-          Natural Earth administrative units — real boundaries are porous and overlapping.
+          <strong>Cultural nations</strong> are approximations assembled from
+          Natural Earth administrative units; real homelands are porous and overlapping.
         </p>
         <p>
-          <strong>Historical polities</strong>: aourednik/historical-basemaps (GPL-3.0).
+          State borders are only a reference: where the UN takes a position on a
+          disputed area, the map follows it and names the resolution.
+        </p>
+        <p>
+          <strong>Historical polities</strong>: aourednik/historical-basemaps (GPL-3.0), with our corrections.
           <strong>Physical &amp; modern borders</strong>: Natural Earth (public domain).
           <strong>Relief</strong>: Mapzen / AWS Terrain Tiles.
+        </p>
+        <p>
+          Every source, our corrections and their licences:
+          <a
+            :href="dataLink"
+            target="_blank"
+            rel="noopener"
+          >ournations-data<template v-if="release?.commit"> at {{ release.commit.slice(0, 7) }}</template></a>.
         </p>
       </div>
     </header>

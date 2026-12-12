@@ -8,7 +8,7 @@ export const historical = defineDivision<'historical', HistoricalProperties>({
   accent: '#e0a96d',
   credits: [
     { licence: 'GPL-3.0', name: 'aourednik/historical-basemaps', url: 'https://github.com/aourednik/historical-basemaps' },
-    ourNations('Our Nations corrections', 'scripts/divisions/historical-corrections.mjs'),
+    ourNations('Our Nations corrections', 'curation/historical-corrections.mjs'),
   ],
   defaults: { opacity: 0.35, visible: true },
   describe: (h) => ({

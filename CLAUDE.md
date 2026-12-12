@@ -4,25 +4,35 @@
 <https://ournations.earth> (Cloudflare Workers; `ournations.eu` not yet
 registered). Repo: `amery/ournations`, branch `main`. Pushing to `main`
 deploys production via Workers Builds; other branches get preview URLs at
-`<version>-ournations.apptly.workers.dev`. GeoJSON is served from R2 at
-`data.ournations.earth` (edge-cached via a Cache Rule); the cloud session
-can't reach `ournations.earth` itself, only `data.ournations.earth`.
+`<version>-ournations.apptly.workers.dev`. The cloud session can't reach
+`ournations.earth` itself, only `data.ournations.earth`.
+
+The data lives in its own repository, `amery/ournations-data` (sources,
+curation, rows, publishing; see its CLAUDE.md). It publishes to R2 at
+`data.ournations.earth`; the app reads `release.json` there and nothing
+else. `data/` here is that repository as a git submodule, for working on
+both together; the app never reads it, and normal clones and Workers
+Builds don't fetch it (`update = none`). To fetch it:
+`git submodule update --init --checkout data`.
 
 ## Editorial principles
 
 * The site is about nations and peoples. State borders are only a
   reference, and **UN definitions supersede any government's**: record the
-  UN position in `scripts/divisions/un-positions.mjs`, citing its source.
+  UN position in ournations-data's `curation/un-positions.mjs`, citing its
+  source.
 * Every claim names its source. Divisions declare `credits` (name, licence,
   URL); inspector cards add `source` for what a specific claim rests on (a
   UN resolution, a snapshot year, a correction). Fix upstream errors in a
   committed table with the reason, never silently.
+* Write British English and plain words in the interface, docs, comments
+  and commit messages (licence, colour, recognise; no jargon).
 
 ## Stack
 
 Nuxt 4 (`app/` dir), Vue 3 `<script setup lang="ts">`, strict TypeScript,
 MapLibre GL 6 (native globe projection), Nitro preset `cloudflare_module`,
-Wrangler 4. Data pipeline: Node scripts + mapshaper.
+Wrangler 4.
 
 ## Commands
 
@@ -33,12 +43,14 @@ npm run typecheck     # nuxt typecheck (must pass)
 npm run build         # nuxt build
 npm run cf:preview    # wrangler dev (runs build first via build.command)
 npm run deploy        # wrangler deploy (runs build first)
-npm run data:fetch    # upstream → data-raw/ (git-ignored)
-npm run data:import   # data-raw/ → data/divisions/<key>.geojsonl (committed rows)
-npm run data:build    # rows → public/data/<key>.geojson + data/manifest.json
-npm run data:publish  # upload public/data/ to R2 as v/<hash>/, write data/release.json
-npm run data          # fetch + import + build
+npm run glyphs        # label glyphs → public/fonts/ (committed)
 ```
+
+To try data that isn't the current release: `NUXT_PUBLIC_DATA_BASE` set to
+`https://data.ournations.earth/v/<hash>` (from ournations-data's
+`npm run publish:r2`), or to `/data` with `public/data` linked to the
+submodule's build (`ln -s ../data/dist public/data` after `npm run build`
+in `data/`).
 
 Run lint + typecheck + build before every commit.
 
@@ -75,29 +87,18 @@ app/divisions/               one file per kind of division + index.ts registry
 app/components/
   globe-canvas.vue           MapLibre map, inside <ClientOnly> in app.vue
   layer-control.vue          toggles, opacity, auto-lens, projection, PNG
-  time-scrubber.vue          TIMELINE stops, playback
+  time-scrubber.vue          timeline stops, playback
   nation-inspector.vue       stacked click readout
 app/composables/
   use-nation-layers.ts       useState: layers, year, autoLens, strengths
-  use-data-url.ts            data path → URL (/data or R2 release)
+  use-data-release.ts        current release from R2: base URL, timeline
   use-globe-snapshot.ts      PNG export
 app/utils/map-style.ts       createStyle(), date filter, opacity values
 app/utils/map-events.ts      whenSourcesLoaded
 app/utils/timeline.ts        BERLIN_CONFERENCE, DEFAULT_YEAR, eraOf
 shared/types/geo.ts          row schemas (#shared/types/geo)
-data/divisions/<key>.geojsonl the dataset: one row per line (committed)
-data/manifest.json           build output, bundled (timelines)
-data/release.json            published R2 release (absent → /data)
-scripts/common.mjs           paths, mapshaper, writeRows/checkRows, slug, hue
-scripts/divisions/<key>.mjs  per division: downloads, importRows, build
-scripts/divisions/cultural-nations.mjs  FAMILIES + NATIONS (selectors)
-scripts/divisions/un-positions.mjs      UN position per disputed area
-scripts/divisions/historical-corrections.mjs  reasoned upstream fixes
-scripts/fetch-data.mjs       every module's downloads + glyphs
-scripts/import-data.mjs      data-raw/ → rows (optionally only named keys)
-scripts/build-data.mjs       rows → served files, manifest, ATTRIBUTION.txt
-scripts/publish-data.mjs     wrangler r2 object put, content-hash prefix
-public/data                  generated, git-ignored; published to R2
+data/                        ournations-data (submodule, development only)
+scripts/fetch-glyphs.mjs     label glyphs
 public/fonts                 generated; committed (same-origin glyphs)
 ```
 
@@ -105,23 +106,19 @@ public/fonts                 generated; committed (same-origin glyphs)
 
 Adding a kind of division = one file in `app/divisions/` + one entry in
 `DIVISIONS` (array order = bottom to top; object-key order is meaningless
-because perfectionist sorts keys), plus `scripts/divisions/<key>.mjs` for
-its data. Nothing else should name a division: the style, panel,
+because perfectionist sorts keys), plus `scripts/divisions/<key>.mjs` in
+ournations-data for its rows. Nothing else should name a division: the style, panel,
 inspector, hover and scrubber iterate the registry. Put derived values
 (colours, labels) in the data build, not the client.
 
 * Rows: every row has a unique `id` (promoted to the feature id); time
   slices share an `entity` and carry `from` (inclusive) / `to` (exclusive)
-  years, either open. `checkRows` enforces ids and `from < to`. One entity
-  may have several simultaneous rows (multi-part polities); the inspector
-  shows one card per entity. Nameless rows get no entity (`slug()` returns
-  `''` for blank/non-Latin names; callers pick a fallback).
-* A missing historical snapshot fails the import (it would otherwise read
-  as an empty world and split every row).
+  years, either open. One entity may have several simultaneous rows
+  (multi-part polities); the inspector shows one card per entity.
 * A source `{ dated: true, path }` follows the scrubber: `createStyle` and
   `applyYear` add `dateFilter(year)` to its layers (`setFilter`, no
   refetch). Scrubber stops = union of dated divisions' `timeline` in the
-  manifest.
+  release's manifest (`timelineOf`).
 * Layer flags: `query` (inspector), `hover` (feature-state highlight),
   `opacity` (paint property driven by strength; keep it out of
   `spec.paint`).
@@ -134,54 +131,22 @@ inspector, hover and scrubber iterate the registry. Put derived values
 
 ## Data
 
-* Cultural layer = 137 nations assembled from Natural Earth admin units.
-  Add a nation in `scripts/divisions/cultural-nations.mjs`, run
-  `npm run data:import -- cultural` and `npm run data:build`; unmatched
-  selectors are printed. Check exact NE names first (e.g. `Haute-Rhin`,
-  `Mariy-El`, `Northern Areas`). Label points (`part: 'label'`, one per
-  nation; `symbol-sort-key` = tier) are derived in the build.
-* Import and build are reproducible (no timestamps), so the publish hash
-  only changes when the data does. `hue` (cultural: family; historical:
-  suzerain) is derived in the build, not stored in rows.
-* Historical import: each snapshot simplified on its own with a fixed
-  16 km tolerance (shared borders stay consistent), then identical
-  name/suzerain/partOf/precision/geometry across consecutive snapshots
-  merge into one row: 7,657 features → 3,158 rows. Simplifying the merged
-  rows instead keeps far more points (cross-era intersections are nodes).
-  Served file ≈ 7.7 MB, ≈ 1 MB Brotli from R2, loaded once.
-* R2 (current release: `data/release.json`): public bucket `ournations-data` at
-  `data.ournations.earth` with a Cache Rule (eligible for cache) (account
-  `4a808e2cfd76cb70894c4c7de65db88d`), CORS from `scripts/r2-cors.json`.
-  Files are immutable under `v/<hash>/`. To change data: edit
-  `data/divisions/` (or `data:import`), `npm run data:build`,
-  `npm run data:publish`, commit the rows and `data/release.json`. In a
-  cloud session the API token is a network secret for api.cloudflare.com:
-  run Wrangler with `CLOUDFLARE_API_TOKEN=proxy-injected` and
-  `CLOUDFLARE_ACCOUNT_ID` set.
-* Historical: aourednik/historical-basemaps (GPL-3.0), 18 snapshots 1500–2010,
-  plus `historical-corrections.mjs`: reasoned fixes (upstream draws Israel
-  in 1938 and over the whole former Mandate from 1945) and extra years
-  (1948, 1967) copied from the snapshot before. Territory cuts clip to the
-  upstream polygon, so neighbours keep their shapes; corrected rows are
-  simplified at 1 km (`simplify variable`, used for every snapshot so
-  unchanged borders still match).
-* Modern: Natural Earth 10m admin-0 states, with UN positions applied
-  (`un-positions.mjs`): listed areas move to the state the UN recognises
-  (Crimea → Ukraine, Taiwan → China, Golan → Syria) or to none (Kosovo,
-  Western Sahara); NE countries that are such areas (Taiwan, Somaliland…)
-  are dropped. Disputed areas are overlays (`part: 'disputed'`, hatched)
-  on top of their state, with the UN note and `source`, or NE's note for
-  the other noted claims. NE lists Israel as Palestine's sovereign; the
-  import overrides it. The import fails on an unknown name or state.
+* `app.vue` loads the release once per page (`callOnce`, on the server
+  when rendering): `release.json` from `dataOrigin` gives the hash, the
+  data commit and the manifest; files come from `v/<hash>/` (immutable).
+  `release.json` is cached for a minute, so new data shows within minutes
+  of ournations-data publishing, with no app deploy.
+* If the release can't load, the globe says so instead of drawing.
+* Shapes of the served files: `shared/types/geo.ts`. Change them together
+  with ournations-data.
 
 ## Gotchas (learned the hard way)
 
-* **SSR must not fetch `/data/*`** on Workers: static assets are served by
-  the ASSETS binding, not Nitro, so the request recurses into the renderer
-  (OOM). Import small JSON at build time instead (`data/manifest.json`).
-* GeoJSON sources are URLs fetched by MapLibre's worker. mapshaper writes a
-  bare GeometryCollection when a layer has no fields: pass
-  `geojson-type=FeatureCollection`.
+* **SSR must not `$fetch('/data/…')`** on Workers: static assets are
+  served by the ASSETS binding, not Nitro, so the internal request recurses
+  into the renderer (OOM). `loadDataRelease` uses `fetch` with an absolute
+  URL; a relative `NUXT_PUBLIC_DATA_BASE` is for local development only.
+* GeoJSON sources are URLs fetched by MapLibre's worker.
 * **MapLibre worker**: import `maplibre-gl/dist/maplibre-gl-worker.mjs?url`
   and call `setWorkerUrl` — Vite does not emit it otherwise.
 * **Don't use `.client.vue`** for the map: `onMounted` fires before the
@@ -199,7 +164,6 @@ inspector, hover and scrubber iterate the registry. Put derived values
   preview` (Previews, open beta; one per branch, named after it). It fails
   instantly unless `wrangler.jsonc` has a `previews` block (empty is fine).
   Build status per commit: `gh api repos/amery/ournations/commits/<sha>/check-runs`.
-* mapshaper `-rename-fields new=old`; field names are case-sensitive.
 
 ## Testing locally (cloud container)
 
@@ -211,7 +175,7 @@ terrain tiles. Wait for `.globe__status` to detach before screenshots.
 
 Next refactor phases (agreed direction):
 
-* GREG as its own division (`scripts/divisions/greg.mjs`), rows marked
+* GREG as its own division (in ournations-data), rows marked
   `recorded: 1964` (Atlas Narodov Mira); shapefile from icr.ethz.ch, which
   this session's network can't reach (upload or allow the host)
 * Native Land as its own division (needs `NATIVE_LAND_API_KEY`); the old
@@ -224,6 +188,18 @@ Next refactor phases (agreed direction):
 * Continuous scrubber (any year, ticks at change years), year in the URL
 * PMTiles on R2 (range requests) for large layers; needs tippecanoe. Same
   rows and date filter.
+* Terrain that shows natural borders more clearly. Try, in order:
+  1. hillshade above the cultural and historical fills, so relief shades
+     through the colours;
+  2. stronger hillshade exaggeration and shadow contrast; multidirectional
+     shading if our MapLibre supports it;
+  3. optional 3D terrain (`map.setTerrain()` on the AWS elevation tiles) as
+     a toggle, checking the GPU cost;
+  4. an elevation colour ramp (`color-relief`, if our MapLibre has it);
+  5. natural borders as lines: more prominent rivers (Natural Earth 10m,
+     weighted by size), HydroBASINS watersheds (check the licence), contours
+     in the browser (`maplibre-contour`), stronger outlines on the
+     mountain-range polygons.
 
 Other ideas:
 

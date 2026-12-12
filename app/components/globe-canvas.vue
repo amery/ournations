@@ -19,7 +19,7 @@ import {
 
 const { inspection, projection, strengths, year } = useNationLayers();
 const { register } = useGlobeSnapshot();
-const dataUrl = useDataUrl();
+const { dataUrl, failure: dataFailure, release } = useDataRelease();
 
 const container = useTemplateRef<HTMLDivElement>('map-root');
 const loading = ref(true);
@@ -119,6 +119,10 @@ function wireHover(target: maplibregl.Map, layerId: string, source: string) {
 
 onMounted(() => {
   if (!container.value) return;
+  if (!release.value) {
+    reportFailure(`no data (${dataFailure.value ?? 'release not loaded'})`);
+    return;
+  }
   try {
     maplibregl.setWorkerUrl(workerUrl);
     const created = new maplibregl.Map({

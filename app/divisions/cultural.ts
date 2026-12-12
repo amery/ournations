@@ -16,7 +16,7 @@ const AREAS: ExpressionSpecification = ['!=', ['get', 'part'], 'label'];
 /** Enduring cultural, linguistic and Indigenous homelands. */
 export const cultural = defineDivision<'cultural', CulturalProperties>({
   accent: '#7fd1c7',
-  credits: [ourNations('Our Nations: nations assembled from Natural Earth admin units', 'scripts/divisions/cultural-nations.mjs'), NATURAL_EARTH],
+  credits: [ourNations('Our Nations: nations assembled from Natural Earth admin units', 'curation/cultural-nations.mjs'), NATURAL_EARTH],
   defaults: { opacity: 0.45, visible: true },
   describe: (c) => ({
     detail: [c.note, 'Approximate — assembled from administrative units'].filter(Boolean).join(' — '),

@@ -1,31 +1,11 @@
-// Downloads upstream data for every division into data-raw/, plus the label
-// glyphs. Re-runnable; skips files already present.
+// Downloads the map label glyphs into public/fonts/ (committed, served from
+// the same origin). Re-runnable; skips files already present.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { RAW } from './common.mjs';
-import { MODULES } from './divisions/index.mjs';
-
 let failures = 0;
 
-for (const [name, url] of MODULES.flatMap((module) => module.downloads ?? [])) {
-  const out = path.join(RAW, `${name}.geojson`);
-  if (existsSync(out)) {
-    console.log(`skip  ${name}`);
-    continue;
-  }
-  mkdirSync(path.dirname(out), { recursive: true });
-  const response = await fetch(url);
-  if (!response.ok) {
-    console.warn(`FAIL  ${name} (${response.status})`);
-    failures++;
-    continue;
-  }
-  writeFileSync(out, Buffer.from(await response.arrayBuffer()));
-  console.log(`ok    ${name}`);
-}
-
-// ── Map label glyphs (self-hosted; Protomaps basemaps-assets, OFL) ─────────
+// Protomaps basemaps-assets, SIL Open Font Licence.
 const GLYPHS = 'https://raw.githubusercontent.com/protomaps/basemaps-assets/main/fonts';
 const FONTS = ['Noto Sans Medium', 'Noto Sans Italic'];
 // Latin, Latin Extended, IPA/modifiers (ʻ), combining marks, Cyrillic,

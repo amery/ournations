@@ -1,23 +1,19 @@
 <script setup lang="ts">
-import {
-  DIVISIONS,
-  isTemporal,
-  TIMELINE,
-} from '~/divisions';
+import { DIVISIONS, isTemporal } from '~/divisions';
 import { BERLIN_CONFERENCE, eraOf } from '~/utils/timeline';
 
-const years = TIMELINE;
+const { timeline: years } = useDataRelease();
 const temporal = DIVISIONS.filter((division) => isTemporal(division));
 /** The stop showing the world the Berlin Conference partitioned. */
-const berlinTick = years.findLast((tick) => tick <= BERLIN_CONFERENCE);
+const berlinTick = computed(() => years.value.findLast((tick) => tick <= BERLIN_CONFERENCE));
 const accent = temporal[0]?.accent;
 
 const { layers, year } = useNationLayers();
 
 const index = computed({
-  get: () => Math.max(0, years.indexOf(year.value)),
+  get: () => Math.max(0, years.value.indexOf(year.value)),
   set: (value: number) => {
-    const next = years[value];
+    const next = years.value[value];
     if (next !== undefined) year.value = next;
   },
 });
@@ -33,18 +29,18 @@ function stop() {
 
 function play() {
   if (playing.value) return stop();
-  if (index.value >= years.length - 1) index.value = 0;
+  if (index.value >= years.value.length - 1) index.value = 0;
   playing.value = true;
   for (const division of temporal) layers.value[division.key].visible = true;
   timer = setInterval(() => {
-    if (index.value >= years.length - 1) return stop();
+    if (index.value >= years.value.length - 1) return stop();
     index.value += 1;
   }, 1600);
 }
 
 function step(delta: number) {
   stop();
-  index.value = Math.min(years.length - 1, Math.max(0, index.value + delta));
+  index.value = Math.min(years.value.length - 1, Math.max(0, index.value + delta));
 }
 
 const era = computed(() => eraOf(year.value));

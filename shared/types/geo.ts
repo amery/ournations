@@ -77,12 +77,18 @@ export interface ModernProperties extends RowProperties {
   sovereign?: string
 }
 
-/** Shape of `data/manifest.json`: per division, the years it changes. */
+/** Shape of a release's `manifest.json`: per division, the years it changes. */
 export type DataManifest = Partial<Record<string, { timeline: number[] }>>;
 
-/** Shape of `data/release.json`, written by `npm run data:publish`. */
+/**
+ * Shape of `release.json` at the top of the data bucket, written by
+ * ournations-data when it publishes: the current release.
+ */
 export interface DataRelease {
+  /** The ournations-data commit the release was built from. */
+  commit: string
   /** Content hash; files live under `v/<hash>/` in the data bucket. */
   hash: string
+  manifest: DataManifest
   publishedAt: string
 }

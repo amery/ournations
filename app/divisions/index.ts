@@ -2,8 +2,6 @@ import type { DataManifest } from '#shared/types/geo';
 
 import type { DivisionDefinition, InspectorCard } from './types';
 
-import manifest from '~~/data/manifest.json';
-
 import { cultural } from './cultural';
 import { historical } from './historical';
 import { modern } from './modern';
@@ -31,12 +29,14 @@ export function isTemporal(division: DivisionDefinition): boolean {
 
 /**
  * Every year at which some dated division changes, ascending: the time
- * scrubber's stops. Written by `npm run data:build`.
+ * scrubber's stops, from the data release's manifest.
  */
-export const TIMELINE: readonly number[] = [
-  ...new Set(DIVISIONS.filter((division) => isTemporal(division))
-    .flatMap((division) => (manifest as DataManifest)[division.key]?.timeline ?? [])),
-].toSorted((a, b) => a - b);
+export function timelineOf(manifest: DataManifest): number[] {
+  return [
+    ...new Set(DIVISIONS.filter((division) => isTemporal(division))
+      .flatMap((division) => manifest[division.key]?.timeline ?? [])),
+  ].toSorted((a, b) => a - b);
+}
 
 /** One stacked card of the click inspector. */
 export interface InspectorEntry {

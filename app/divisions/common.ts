@@ -7,11 +7,11 @@ export const FONT_ITALIC = ['Noto Sans Italic'];
 
 export const NATURAL_EARTH: Credit = { licence: 'public domain', name: 'Natural Earth', url: 'https://www.naturalearthdata.com/' };
 
-/** This repository's file `path`, for data Our Nations curates itself. */
+/** A file of ours in ournations-data (`curation/…`), CC BY-SA 4.0. */
 export const ourNations = (name: string, path: string): Credit => ({
-  licence: 'curated here',
+  licence: 'CC BY-SA 4.0',
   name,
-  url: `https://github.com/amery/ournations/blob/main/${path}`,
+  url: `https://github.com/amery/ournations-data/blob/main/${path}`,
 });
 
 /** `hsl()` colour from each feature's `hue` property. */

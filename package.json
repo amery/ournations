@@ -7,13 +7,9 @@
   "scripts": {
     "build": "nuxt build",
     "cf:preview": "wrangler dev",
-    "data": "npm run data:fetch && npm run data:import && npm run data:build",
-    "data:build": "node scripts/build-data.mjs",
-    "data:fetch": "node scripts/fetch-data.mjs",
-    "data:import": "node scripts/import-data.mjs",
-    "data:publish": "node scripts/publish-data.mjs",
     "deploy": "wrangler deploy",
     "dev": "nuxt dev",
+    "glyphs": "node scripts/fetch-glyphs.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "postinstall": "nuxt prepare",
@@ -34,7 +30,6 @@
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
-    "mapshaper": "^0.8.22",
     "typescript": "~6.0.3",
     "vue-tsc": "^3.4.1",
     "wrangler": "^4.173.1"

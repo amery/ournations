@@ -20,7 +20,7 @@ const HEADINGS: Partial<Record<string, string>> = {
 /** Contemporary sovereign borders: the "imperial lens", ghosted. */
 export const modern = defineDivision<'modern', ModernProperties>({
   accent: '#9aa4b5',
-  credits: [NATURAL_EARTH, ourNations('UN positions', 'scripts/divisions/un-positions.mjs')],
+  credits: [NATURAL_EARTH, ourNations('UN positions', 'curation/un-positions.mjs')],
   defaults: { opacity: 0.4, visible: true },
   describe: (p) => p.part === 'disputed' ?
     {

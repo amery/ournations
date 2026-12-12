@@ -1,6 +1,6 @@
 import type { DivisionKey, InspectorResult, LayerState } from '~/divisions';
 
-import { DIVISIONS, TIMELINE } from '~/divisions';
+import { DIVISIONS } from '~/divisions';
 import { DEFAULT_YEAR } from '~/utils/timeline';
 
 export type Projection = 'globe' | 'mercator';
@@ -15,7 +15,8 @@ const defaultLayers = () => Object.fromEntries(
  */
 export function useNationLayers() {
   const layers = useState('layers', defaultLayers);
-  const year = useState('year', () => TIMELINE[0] ?? DEFAULT_YEAR);
+  const { timeline } = useDataRelease();
+  const year = useState('year', () => timeline.value[0] ?? DEFAULT_YEAR);
   const autoLens = useState('auto-lens', () => false);
   const projection = useState<Projection>('projection', () => 'globe');
   const inspection = useState<InspectorResult | undefined>('inspection', () => undefined);

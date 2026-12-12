@@ -15,12 +15,12 @@ MapLibre GL's native globe projection. Deployed to Cloudflare Workers
 | - | ----- | --------- | ------ |
 | 1 | Physical Earth & relief | Land mask, hillshade (incl. bathymetry), rivers, named physical regions | Natural Earth; Mapzen/AWS Terrain Tiles |
 | 2 | Cultural & Indigenous homelands | Soft 45 % colour washes by language family, blurred borders, zoom-gated labels | Curated admin-proxy set |
-| 3 | Historical polities | Tinted by suzerain so empires read as one colour; time slices from 18 snapshots, 1500–2010, plus documented corrections | aourednik/historical-basemaps; corrections in `scripts/divisions/historical-corrections.mjs` |
-| 4 | Modern state borders | A reference, drawn as the UN defines them: dashed wireframe at 40 % opacity; disputed areas (e.g. occupied Crimea) hatched, with the UN position and its source; optional auto-lens fades it in 1815 → 1884 | Natural Earth Admin 0 and disputed areas; UN positions in `scripts/divisions/un-positions.mjs` |
+| 3 | Historical polities | Tinted by suzerain so empires read as one colour; time slices from 18 snapshots, 1500–2010, plus documented corrections | aourednik/historical-basemaps, with our corrections |
+| 4 | Modern state borders | A reference, drawn as the UN defines them: dashed wireframe at 40 % opacity; disputed areas (e.g. occupied Crimea) hatched, with the UN position and its source; optional auto-lens fades it in 1815 → 1884 | Natural Earth Admin 0 and disputed areas, with UN positions |
 
-All cultural and historical polygons are **clipped to the Natural Earth land
-mask at build time**, so coarse historical coastlines never bleed into the
-ocean.
+All cultural and historical polygons are **cut to the Natural Earth
+coastline when the data is built**, so coarse historical coastlines never
+spill into the ocean.
 
 ## Features
 
@@ -47,8 +47,17 @@ follows the time scrubber: its layers show only rows valid at the year.
 
 ## Data
 
-The dataset is committed: one file per division in `data/divisions/`, one
-row (a GeoJSON feature) per line. A row is one thing over one span of time:
+The data has its own repository,
+[ournations-data](https://github.com/amery/ournations-data): the upstream
+sources (unchanged, pinned, with their licences), our own curation (the
+nations, the UN positions, corrections to upstream errors), the dataset
+built from them, and the publishing. It publishes to a public R2 bucket at
+`data.ournations.earth`, and the app reads it from there and nothing
+else: `release.json` names the current release, whose files live under
+`v/<hash>/` and never change. New data reaches the site within minutes of
+being published, without an app deploy.
+
+A row is one thing over one span of time:
 
 ```json
 {"type":"Feature","properties":{"id":"france@1815","entity":"france","from":1815,"to":1880,"name":"France",…},"geometry":{…}}
@@ -56,80 +65,44 @@ row (a GeoJSON feature) per line. A row is one thing over one span of time:
 
 `id` is unique within the division; `entity` groups the time slices of one
 thing; `from` is the first year the row is valid and `to` the first year it
-no longer is (either may be absent: open-ended). Undated rows have neither.
-
-```sh
-npm run data:fetch    # upstream sources → data-raw/ (git-ignored)
-npm run data:import   # data-raw/ → data/divisions/<key>.geojsonl (committed)
-npm run data:build    # data/divisions/ → public/data/<key>.geojson + data/manifest.json
-npm run data:publish  # public/data/ → R2 as v/<content-hash>/
-npm run data          # fetch + import + build
-```
-
-Each division's steps live in `scripts/divisions/<key>.mjs`: its upstream
-downloads, `importRows()` and an optional `build(rows)` that derives the
-served file (colours, family labels, label points). `data:build` needs only
-the committed rows, so a hand edit to `data/divisions/` is published with
-`data:build` + `data:publish`. Imports and builds are reproducible:
-unchanged inputs give unchanged files. `data/manifest.json` (each dated
-division's timeline) is bundled into the app.
-
-Historical snapshots are imported as time slices: each snapshot is
-simplified with a fixed tolerance, and a polity with the same name, overlord
-and simplified border in consecutive snapshots becomes one row.
-Upstream errors are fixed in `scripts/divisions/historical-corrections.mjs`,
-each with its reason; corrected rows carry a `note` and a `source`. Extra
-years (1948, 1967) are copies of the snapshot before them plus corrections.
+no longer is (either may be absent: open-ended).
 
 ### Borders are a reference
 
 The site is about peoples; state borders are only a reference, and UN
-definitions supersede any government's. Natural Earth's default borders
-follow de facto control, so `scripts/divisions/un-positions.mjs` records the
-UN position on each disputed area it changes (Crimea in Ukraine, Golan in
-Syria, Western Sahara in no state…), citing the resolution it rests on.
-Other claims Natural Earth notes keep its holder and are hatched with its
-note.
+definitions supersede any government's. Natural Earth draws borders as
+controlled on the ground, so ournations-data records the UN position on
+each disputed area where it differs (Crimea in Ukraine, Golan in Syria,
+Western Sahara in no state…), citing the resolution it rests on. Other
+claims Natural Earth notes keep its state and are hatched with its note.
 
-Data is served from wherever `runtimeConfig.public.dataBase` points:
+### Trying other data
 
-* no `data/release.json` → `/data` (the files in `public/data/`, served as
-  static assets);
-* with `data/release.json` → `https://data.ournations.earth/v/<hash>`, a
-  public R2 bucket. `npm run data:publish` uploads every file under a
-  content-hash prefix with `immutable` caching and writes the release file;
-  commit it to switch the site over. Preview deploys can point at a
-  different release from production.
-
-`NUXT_PUBLIC_DATA_BASE` overrides the base at runtime (e.g. `/data` to try
-unpublished data). Label glyphs stay in `public/fonts/`.
-
-`public/data/` is git-ignored: the deployed site always reads the release
-named in `data/release.json`.
-
-R2 setup, once: create the bucket `ournations-data`, connect the custom
-domain `data.ournations.earth`, and apply the CORS policy with
-`npx wrangler r2 bucket cors set ournations-data --file scripts/r2-cors.json`.
-Publishing needs Wrangler credentials (`wrangler login`, or
-`CLOUDFLARE_API_TOKEN` with R2 edit rights plus `CLOUDFLARE_ACCOUNT_ID`).
+`NUXT_PUBLIC_DATA_BASE` pins a release instead of the current one:
+`https://data.ournations.earth/v/<hash>` (ournations-data's
+`npm run publish:r2` prints it), or `/data` for files in `public/data/`,
+for local development. `data/` is ournations-data as a git submodule, for
+working on both together (`git submodule update --init --checkout data`);
+the app never reads it.
 
 ### Cultural layer: what it is and isn't
 
 Without an API key the cultural layer is a **curated set of 137 nations
 assembled from real Natural Earth admin-1/admin-0 geometry**
-(`scripts/divisions/cultural-nations.mjs`) across 23 language families: from Breizh,
-Kernow, Euskal Herria and Sápmi to Circassia, Sakha, Shan, Bangsamoro,
-Darfur, Kongo, Guna Yala and Wallmapu. These are administrative *proxies*;
-each entry carries a note on what the approximation gets wrong, and the
-inspector labels them as approximate.
+(`curation/cultural-nations.mjs` in ournations-data) across 23 language
+families: from Breizh, Kernow, Euskal Herria and Sápmi to Circassia, Sakha,
+Shan, Bangsamoro, Darfur, Kongo, Guna Yala and Wallmapu. These are
+administrative stand-ins; each entry carries a note on what the
+approximation gets wrong, and the inspector labels them as approximate.
 
 Higher-fidelity sources (GREG, Native Land Digital) are planned as
 divisions of their own rather than merged into this one.
 
 ### Licences
 
-* Natural Earth — public domain
-* historical-basemaps — GPL-3.0 (the historical rows are a derivative)
+* Data — by directory, see ournations-data's `LICENSE.md`: Natural Earth
+  public domain; historical-basemaps GPL-3.0 (the historical rows too); our
+  curation and the other rows CC BY-SA 4.0
 * Terrain tiles — Mapzen / AWS Open Data (see their attribution terms)
 * Noto Sans glyphs — SIL OFL, via protomaps/basemaps-assets
 
@@ -140,6 +113,7 @@ npm install
 npm run dev           # http://localhost:3000
 npm run lint          # @poupe/eslint-config via @nuxt/eslint
 npm run typecheck
+npm run glyphs        # label glyphs → public/fonts/ (committed)
 ```
 
 ## Deploy (Cloudflare Workers)

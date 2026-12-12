@@ -21,7 +21,7 @@ const PALETTE = {
 const BEGINNING = -1e9;
 const END = 1e9;
 
-/** Resolves a data-store path to a URL (see `useDataUrl`). */
+/** Resolves a data path to its URL in the release (see `useDataRelease`). */
 export type DataUrl = (path: string) => string;
 
 /** Effective strength of each division, 0–1. */
