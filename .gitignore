@@ -1,0 +1,24 @@
+# Nuxt / Nitro
+.nuxt
+.output
+.data
+.nitro
+.cache
+dist
+
+# Cloudflare
+.wrangler
+.dev.vars*
+
+# Node
+node_modules
+*.log
+
+# Raw upstream downloads (re-create with `npm run data:fetch`)
+data-raw
+
+# Misc
+.DS_Store
+.env
+.env.*
+!.env.example

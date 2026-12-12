@@ -1,0 +1,2 @@
+// Snapshot years available from aourednik/historical-basemaps.
+export const YEARS = [1500, 1530, 1600, 1650, 1700, 1715, 1783, 1800, 1815, 1880, 1900, 1914, 1920, 1938, 1945, 1960, 1994, 2010];

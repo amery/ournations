@@ -1,0 +1,100 @@
+# Our Nations
+
+An interactive 3D globe that centres **cultural, linguistic and Indigenous
+nations** rather than modern nation-states. Physical geography grounds the
+map, historical polities drift with a timeline scrubber, and modern state
+borders are a removable, ghosted overlay — the "imperial lens".
+
+Built with Nuxt 4, Vue 3 (`<script setup lang="ts">`), TypeScript (strict) and
+MapLibre GL's native globe projection. Deployed to Cloudflare Workers
+(`ournations.earth`, `ournations.eu`).
+
+## Layer stack (bottom → top)
+
+| # | Layer | Treatment | Source |
+| - | ----- | --------- | ------ |
+| 1 | Physical Earth & relief | Land mask, hillshade (incl. bathymetry), rivers, named physical regions | Natural Earth; Mapzen/AWS Terrain Tiles |
+| 2 | Cultural & Indigenous homelands | Soft 45 % colour washes by language family, blurred borders, zoom-gated labels | Curated admin-proxy set; Native Land Digital and GREG when present |
+| 3 | Historical polities | Tinted by suzerain so empires read as one colour; 18 snapshots, 1500–2010 | aourednik/historical-basemaps |
+| 4 | Modern sovereign borders | Dashed wireframe at 40 % opacity; optional auto-lens fades it in 1815 → 1884 | Natural Earth Admin 0 |
+
+All cultural and historical polygons are **clipped to the Natural Earth land
+mask at build time**, so coarse historical coastlines never bleed into the
+ocean.
+
+## Features
+
+* Independent visibility toggle and opacity slider per layer
+* Time-drift scrubber with playback, era labels and neighbour prefetching
+* Auto imperial lens (modern borders fade in towards the Berlin Conference)
+* Click anywhere: a stacked readout of physical region → cultural nation →
+  historical polity (at the selected year) → modern state
+* Hover highlight on cultural nations
+* Globe / flat (Mercator) toggle and 2× PNG export
+
+## Data
+
+The generated data under `public/data/` and the label glyphs under
+`public/fonts/` are committed, so a deploy only needs `npm run build`.
+To regenerate:
+
+```sh
+npm run data          # fetch into data-raw/ (git-ignored), then build public/data/
+```
+
+### Cultural layer: what it is and isn't
+
+Without an API key the cultural layer is a **curated set of 53 nations
+assembled from real Natural Earth admin-1/admin-0 geometry**
+(`scripts/cultural-nations.mjs`): Breizh, Kernow, Euskal Herria, Sápmi,
+Kurdistan, Kongo, Wallmapu and others. These are administrative *proxies*;
+each entry carries a note on what the approximation gets wrong, and the
+inspector labels them as approximate.
+
+Higher-fidelity sources are merged automatically when present:
+
+* **Native Land Digital** — set `NATIVE_LAND_API_KEY` and run
+  `npm run data`. Check their terms of use and attribution requirements
+  before publishing.
+* **GREG** (ETH Zürich) — download the shapefile from
+  <https://icr.ethz.ch/data/greg/> and unzip so `data-raw/greg/GREG.shp`
+  exists, then `npm run data:build`.
+
+### Licences
+
+* Natural Earth — public domain
+* historical-basemaps — GPL-3.0
+* Terrain tiles — Mapzen / AWS Open Data (see their attribution terms)
+* Noto Sans glyphs — SIL OFL, via protomaps/basemaps-assets
+
+## Development
+
+```sh
+npm install
+npm run dev           # http://localhost:3000
+npm run lint          # @poupe/eslint-config via @nuxt/eslint
+npm run typecheck
+```
+
+## Deploy (Cloudflare Workers)
+
+Nitro preset `cloudflare_module`; config in `wrangler.jsonc`.
+
+```sh
+npm run cf:preview    # wrangler dev: builds, then runs in workerd locally
+npm run deploy        # wrangler deploy: builds, then publishes
+```
+
+`wrangler.jsonc` declares `build.command`, so `wrangler deploy` always runs
+the Nuxt build first. With Workers Builds the build-command field can stay
+empty; the deploy command is `npx wrangler deploy` (non-production
+branches: `npx wrangler versions upload`). Previews are served at
+`<version>-ournations.apptly.workers.dev`.
+
+## Roadmap
+
+1. ~~Core globe & layer stack~~
+2. ~~Time-drift engine~~
+3. ~~Multi-layer inspector & zoom typography~~
+4. Print export — PNG export done; Equal Earth / Airocean flat projections
+   need a non-MapLibre renderer (e.g. d3-geo to canvas/SVG)

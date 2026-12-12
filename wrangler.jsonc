@@ -1,0 +1,32 @@
+// Cloudflare Workers deployment for Nuxt (nitro preset: cloudflare_module).
+// `npm run deploy` builds and publishes; `npm run cf:preview` runs locally.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ournations",
+  "main": "./.output/server/index.mjs",
+  // Wrangler runs this before deploy / dev, so `npx wrangler deploy` works on
+  // its own (e.g. Workers Builds with an empty build command).
+  "build": {
+    "command": "npm run build",
+    "watch_dir": ["app", "shared", "public"]
+  },
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./.output/public/"
+  },
+  "observability": { "enabled": true },
+  // Keep in sync with the dashboard: production on ournations.apptly.workers.dev
+  // (plus custom domains), previews on <version>-ournations.apptly.workers.dev.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Workers Builds runs `npx wrangler preview` for non-production branches
+  // (one Preview per branch); it refuses to run without this block. Settings
+  // here override the top level for Previews only.
+  "previews": {}
+  // "routes": [
+  //   { "pattern": "ournations.earth", "custom_domain": true },
+  //   { "pattern": "ournations.eu", "custom_domain": true }
+  // ]
+}
