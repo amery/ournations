@@ -36,12 +36,24 @@ export const historical = defineDivision<'historical', HistoricalProperties>({
     {
       opacity: { base: 1.8, property: 'text-opacity' },
       spec: {
-        filter: ['<=', ['get', 'precision'], 3],
+        // A label point per large part (polygon labels repeat per part and
+        // per tile), shown once the part is large enough on screen: about
+        // 25 px across, so a quarter of the area per zoom level. The
+        // polity's largest part (`main`) is shown whatever its size, when
+        // there's room; larger parts win collisions.
+        // Zoom expressions inside `filter` are evaluated at integer zooms.
+        filter: [
+          'all',
+          ['==', ['get', 'part'], 'label'],
+          ['any', ['has', 'main'], ['>=', ['get', 'area'], ['step', ['zoom'], 60_000, 4, 15_000, 5, 4000, 6, 1000, 7, 0]]],
+        ],
         id: 'historical-label',
         layout: {
+          'symbol-sort-key': ['-', ['get', 'area']],
           'text-field': ['get', 'name'],
           'text-font': FONT,
           'text-max-width': 7,
+          'text-padding': 4,
           'text-size': zoomRamp(2, 9, 6, 12),
           'text-transform': 'uppercase',
         },

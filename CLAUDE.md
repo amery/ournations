@@ -150,8 +150,8 @@ inspector, hover and scrubber iterate the registry. Put derived values
   `opacity` (paint property driven by strength; keep it out of
   `spec.paint`).
 * One served file per division; tell parts apart with a `part` property
-  (`physical`: region/river; `cultural`: label points; `modern`:
-  state/disputed overlay) and layer filters.
+  (`physical`: region/river; `cultural` and `historical`: label points;
+  `modern`: state/disputed overlay) and layer filters.
 * `images` on a division: pattern images (e.g. `hatch()` for
   `fill-pattern`) drawn on demand. `describe` may set a card `heading`
   and `source`; `credits` are required.
