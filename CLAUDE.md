@@ -93,10 +93,12 @@ app/components/
 app/composables/
   use-nation-layers.ts       useState: layers, year, autoLens, strengths
   use-data-release.ts        current release from R2: base URL, timeline
-  use-globe-snapshot.ts      PNG export
+  use-globe-snapshot.ts      PNG export of the globe view
+  use-flat-poster.ts         Equal Earth poster (the Flat view's export)
 app/utils/map-style.ts       createStyle(), date filter, opacity
 app/utils/maplibre-setup.ts  worker, Equal Earth, pattern images
 app/utils/equal-earth.mjs    Equal Earth for MapLibre (page and workers)
+app/utils/world-map.ts       the whole world drawn off screen, for the poster
 app/utils/map-events.ts      whenSourcesLoaded
 app/utils/timeline.ts        BERLIN_CONFERENCE, DEFAULT_YEAR, eraOf
 shared/types/geo.ts          row schemas (#shared/types/geo)
@@ -169,6 +171,11 @@ inspector, hover and scrubber iterate the registry. Put derived values
     reprojected: `isTiledLayer` hides them on the flat map.
   * The flat map's background fills the whole tile square, so the ocean is
     a polygon of the world (`sphere()` in map-style.ts).
+* **The poster** is a second MapLibre map, out of sight, in Equal Earth:
+  zoom `log2(width / 512)` makes the world exactly as wide as the map
+  (the tile square is the world's width). `preserveDrawingBuffer` keeps
+  the picture to copy; `maxCanvasSize` is raised from 4096, which would
+  lower the resolution.
 * MapLibre 6 has no `styleimagemissing` event: images on demand go through
   `map.setMissingStyleImageResolver`.
 * Wrangler `build.command` runs `npm run build` before deploy/dev. A running
@@ -220,10 +227,9 @@ Other ideas:
 
 * Link previews: canonical URL, Open Graph tags and a share image
 * Shareable views: year, layers and camera position in the URL
-* Equal Earth poster export (MapLibre can draw it now); Airocean
-  (interrupted: `addProjection` takes one continuous projection, so it
-  needs another renderer, e.g. d3-geo-polygon)
-* Flat view: hillshade (a shaded-relief raster cut in Equal Earth, as
-  tiles in its grid)
+* Airocean poster (interrupted: `addProjection` takes one continuous
+  projection, so it needs another renderer, e.g. d3-geo-polygon)
+* Flat view and poster: hillshade (a shaded-relief raster cut in Equal
+  Earth, as tiles in its grid)
 * Historical labels still repeat per polygon part
 * Self-host the AWS terrain tiles on R2
