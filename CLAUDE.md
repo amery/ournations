@@ -31,7 +31,8 @@ Builds don't fetch it (`update = none`). To fetch it:
 ## Stack
 
 Nuxt 4 (`app/` dir), Vue 3 `<script setup lang="ts">`, strict TypeScript,
-MapLibre GL 6 (native globe projection), Nitro preset `cloudflare_module`,
+MapLibre GL 6 (globe, and Equal Earth added with its experimental
+`addProjection`), Nitro preset `cloudflare_module`,
 Wrangler 4.
 
 ## Commands
@@ -54,12 +55,17 @@ in `data/`).
 
 Run lint + typecheck + build before every commit.
 
-## Commits
+## Pull requests and commits
 
-* Every commit must build and deploy on its own: Workers Builds builds
-  every pushed commit (production for `main`, a Preview per branch).
-  Fold fixes into the commit they fix before pushing; rewrite the branch
-  if a pushed commit turns out broken.
+* Work on a branch and open a pull request into `main`; the owner merges
+  it with a merge commit. Don't push to `main` directly. Each branch gets
+  a Preview (`<branch>-ournations.apptly.workers.dev`): test it and link it
+  in the pull request.
+* Every commit must build and deploy on its own (lint + typecheck + build).
+  Workers Builds builds only the newest commit of each push (production
+  for `main`, a Preview per branch), so check the others locally.
+  Fold fixes into the commit they fix; rewrite the branch (force-push with
+  a lease) if a commit turns out broken, as long as it isn't merged.
 * Commit messages end with the `Co-Authored-By` line only: no
   `Claude-Session:` trailer or other session links.
 * Check a pushed commit's build:
@@ -92,8 +98,12 @@ app/components/
 app/composables/
   use-nation-layers.ts       useState: layers, year, autoLens, strengths
   use-data-release.ts        current release from R2: base URL, timeline
-  use-globe-snapshot.ts      PNG export
-app/utils/map-style.ts       createStyle(), date filter, opacity values
+  use-globe-snapshot.ts      PNG export of the globe view
+  use-flat-poster.ts         Equal Earth poster (the Flat view's export)
+app/utils/map-style.ts       createStyle(), date filter, opacity
+app/utils/maplibre-setup.ts  worker, Equal Earth, pattern images
+app/utils/equal-earth.mjs    Equal Earth for MapLibre (page and workers)
+app/utils/world-map.ts       the whole world drawn off screen, for the poster
 app/utils/map-events.ts      whenSourcesLoaded
 app/utils/timeline.ts        BERLIN_CONFERENCE, DEFAULT_YEAR, eraOf
 shared/types/geo.ts          row schemas (#shared/types/geo)
@@ -154,6 +164,23 @@ inspector, hover and scrubber iterate the registry. Put derived values
 * **Don't gate paint updates on `map.isStyleLoaded()`** — it is false while
   any source loads; use the component's own `styleReady` flag.
 * Zoom expressions inside `filter` are evaluated at integer zooms.
+* **Flat view = Equal Earth** through MapLibre's experimental
+  `addProjection` (6.15+; the API may change in a minor release):
+  * The projection is fixed when a map is made (GeoJSON is tiled for it in
+    the workers), so Globe / Flat builds a new map in the same place.
+  * The workers need the same maths: `equal-earth.mjs` has no imports and
+    is loaded into them by URL (`importScriptInWorkers`), where it calls
+    `setProjectionHandler`. `prewarm()` keeps the workers between maps;
+    replacements would start tiling before the script had loaded again.
+  * Tiles from servers (the terrain) are cut for the globe and aren't
+    reprojected: `isTiledLayer` hides them on the flat map.
+  * The flat map's background fills the whole tile square, so the ocean is
+    a polygon of the world (`sphere()` in map-style.ts).
+* **The poster** is a second MapLibre map, out of sight, in Equal Earth:
+  zoom `log2(width / 512)` makes the world exactly as wide as the map
+  (the tile square is the world's width). `preserveDrawingBuffer` keeps
+  the picture to copy; `maxCanvasSize` is raised from 4096, which would
+  lower the resolution.
 * MapLibre 6 has no `styleimagemissing` event: images on demand go through
   `map.setMissingStyleImageResolver`.
 * Wrangler `build.command` runs `npm run build` before deploy/dev. A running
@@ -205,6 +232,9 @@ Other ideas:
 
 * Link previews: canonical URL, Open Graph tags and a share image
 * Shareable views: year, layers and camera position in the URL
-* Equal Earth / Airocean poster export (d3-geo; MapLibre can't)
+* Airocean poster (interrupted: `addProjection` takes one continuous
+  projection, so it needs another renderer, e.g. d3-geo-polygon)
+* Flat view and poster: hillshade (a shaded-relief raster cut in Equal
+  Earth, as tiles in its grid)
 * Historical labels still repeat per polygon part
 * Self-host the AWS terrain tiles on R2

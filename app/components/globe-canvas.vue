@@ -4,18 +4,19 @@ import type { MapLayerMouseEvent, MapMouseEvent } from 'maplibre-gl';
 import type { DivisionKey, InspectorEntry } from '~/divisions';
 
 import * as maplibregl from 'maplibre-gl';
-// MapLibre 6 loads its web worker from a sibling file; bundlers don't emit it
-// on their own, so ship it as an asset and point MapLibre at it.
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+
+import type { Projection } from '~/composables/use-nation-layers';
 
 import { DIVISION_BY_KEY, DIVISIONS, isDataFile } from '~/divisions';
 import { whenSourcesLoaded } from '~/utils/map-events';
 import {
   createStyle,
   isDatedLayer,
+  isLayerShown,
   layerFilter,
   opacityValue,
 } from '~/utils/map-style';
+import { drawImagesOnDemand, PROJECTIONS, setUpMapLibre } from '~/utils/maplibre-setup';
 
 const { inspection, projection, strengths, year } = useNationLayers();
 const { register } = useGlobeSnapshot();
@@ -50,14 +51,13 @@ const DATA_SOURCES = DIVISIONS.flatMap((division) =>
 const ATTRIBUTION = [...new Set(DIVISIONS.flatMap((division) => division.credits.map(
   (credit) => `<a href="${credit.url}">${credit.name}</a> (${credit.licence})`,
 )))];
-/** Images divisions' layers use, by id. */
-const IMAGES = new Map(DIVISIONS.flatMap((division) => Object.entries(division.images ?? {})));
-
 function applyPaint() {
   if (!map || !styleReady) return;
+  const globe = projection.value === 'globe';
   for (const { division, layer } of LAYERS) {
     const strength = strengths.value[division.key];
-    map.setLayoutProperty(layer.spec.id, 'visibility', strength > 0 ? 'visible' : 'none');
+    const shown = isLayerShown(division, layer, strength, globe);
+    map.setLayoutProperty(layer.spec.id, 'visibility', shown ? 'visible' : 'none');
     if (layer.opacity) map.setPaintProperty(layer.spec.id, layer.opacity.property, opacityValue(layer, strength));
   }
 }
@@ -117,54 +117,70 @@ function wireHover(target: maplibregl.Map, layerId: string, source: string) {
   });
 }
 
-onMounted(() => {
+/** Where a new map starts: the opening view, or the last map's. */
+interface View {
+  center: maplibregl.LngLatLike
+  zoom: number
+}
+
+/**
+ * Build the map in `projection`. MapLibre tiles GeoJSON for one projection
+ * when the sources load, so a map can't change between the globe and Equal
+ * Earth: switching builds a new one (see the `projection` watcher).
+ */
+function createMap(target: HTMLDivElement, chosen: Projection, view: View) {
+  const created = new maplibregl.Map({
+    attributionControl: { compact: true, customAttribution: ATTRIBUTION },
+    center: view.center,
+    container: target,
+    maxPitch: 70,
+    style: createStyle(dataUrl, year.value, strengths.value, PROJECTIONS[chosen]),
+    zoom: view.zoom,
+  });
+  map = created;
+  drawImagesOnDemand(created);
+  created.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+  created.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+
+  created.on('load', () => {
+    styleReady = true;
+    // Start the compact attribution collapsed (the ⓘ button still opens it).
+    created.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
+    // Catch up with changes made while the style was loading.
+    applyPaint();
+    applyYear(year.value);
+  });
+  whenSourcesLoaded(created, DATA_SOURCES).then(() => {
+    if (map === created) loading.value = false;
+  }, reportFailure);
+
+  register(created);
+  created.on('click', inspect);
+  for (const { layer } of LAYERS) {
+    if (layer.hover && 'source' in layer.spec && typeof layer.spec.source === 'string') {
+      wireHover(created, layer.spec.id, layer.spec.source);
+    }
+  }
+  created.on('error', (event) => console.warn('[globe]', event.error.message));
+}
+
+function removeMap() {
+  register(undefined);
+  styleReady = false;
+  hovered.clear();
+  map?.remove();
+  map = undefined;
+}
+
+onMounted(async () => {
   if (!container.value) return;
   if (!release.value) {
     reportFailure(`no data (${dataFailure.value ?? 'release not loaded'})`);
     return;
   }
   try {
-    maplibregl.setWorkerUrl(workerUrl);
-    const created = new maplibregl.Map({
-      attributionControl: { compact: true, customAttribution: ATTRIBUTION },
-      center: [10, 30],
-      container: container.value,
-      maxPitch: 70,
-      style: createStyle(dataUrl, year.value, strengths.value),
-      zoom: 1.6,
-    });
-    map = created;
-    // Draw a division's image the first time a layer asks for it.
-    created.setMissingStyleImageResolver((id) => {
-      const draw = IMAGES.get(id);
-      if (!draw || created.hasImage(id)) return;
-      const { pixelRatio, ...image } = draw();
-      created.addImage(id, image, { pixelRatio });
-    });
-    created.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-    created.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
-
-    created.on('load', () => {
-      styleReady = true;
-      // Start the compact attribution collapsed (the ⓘ button still opens it).
-      created.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
-      // Catch up with changes made while the style was loading.
-      applyPaint();
-      applyYear(year.value);
-      created.setProjection({ type: projection.value });
-    });
-    whenSourcesLoaded(created, DATA_SOURCES).then(() => {
-      loading.value = false;
-    }, reportFailure);
-
-    register(created);
-    created.on('click', inspect);
-    for (const { layer } of LAYERS) {
-      if (layer.hover && 'source' in layer.spec && typeof layer.spec.source === 'string') {
-        wireHover(created, layer.spec.id, layer.spec.source);
-      }
-    }
-    created.on('error', (event) => console.warn('[globe]', event.error.message));
+    await setUpMapLibre();
+    createMap(container.value, projection.value, { center: [10, 30], zoom: 1.6 });
   } catch (error) {
     reportFailure(error);
   }
@@ -172,14 +188,19 @@ onMounted(() => {
 
 watch(strengths, applyPaint);
 watch(year, applyYear);
-watch(projection, (value) => map?.setProjection({ type: value }));
-
-onBeforeUnmount(() => {
-  register(undefined);
-  styleReady = false;
-  map?.remove();
-  map = undefined;
+watch(projection, (chosen) => {
+  if (!map || !container.value) return;
+  const view = { center: map.getCenter(), zoom: map.getZoom() };
+  removeMap();
+  loading.value = true;
+  try {
+    createMap(container.value, chosen, view);
+  } catch (error) {
+    reportFailure(error);
+  }
 });
+
+onBeforeUnmount(removeMap);
 </script>
 
 <template>

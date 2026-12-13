@@ -3,7 +3,8 @@ import type { DivisionKey, InspectorResult, LayerState } from '~/divisions';
 import { DIVISIONS } from '~/divisions';
 import { DEFAULT_YEAR } from '~/utils/timeline';
 
-export type Projection = 'globe' | 'mercator';
+/** The globe, or the whole world flat in Equal Earth. */
+export type Projection = 'equal-earth' | 'globe';
 
 const defaultLayers = () => Object.fromEntries(
   DIVISIONS.map((division) => [division.key, { ...division.defaults }]),

@@ -33,7 +33,8 @@ spill into the ocean.
 * Every inspector card names its source: the division's data and licence,
   plus what the claim rests on (a UN resolution, a snapshot year, a correction)
 * Hover highlight on cultural nations
-* Globe / flat (Mercator) toggle and 2× PNG export
+* Globe / flat (Equal Earth) toggle; PNG export: the globe view at 2×, or
+  from the flat view a whole-world Equal Earth poster
 
 ## Divisions
 
@@ -136,5 +137,4 @@ branches: `npx wrangler versions upload`). Previews are served at
 1. ~~Core globe & layer stack~~
 2. ~~Time-drift engine~~
 3. ~~Multi-layer inspector & zoom typography~~
-4. Print export — PNG export done; Equal Earth / Airocean flat projections
-   need a non-MapLibre renderer (e.g. d3-geo to canvas/SVG)
+4. Print export — globe PNG and Equal Earth poster done; Airocean to come

@@ -3,6 +3,7 @@ import { DIVISIONS } from '~/divisions';
 
 const { autoLens, layers, projection, reset } = useNationLayers();
 const { capture } = useGlobeSnapshot();
+const { render: renderPoster } = useFlatPoster();
 
 /** Top of the stack first, as it is drawn. */
 const rows = DIVISIONS.toReversed();
@@ -29,15 +30,33 @@ function toggle() {
   open.value = !expanded.value;
 }
 
+function download(url: string, name: string) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+}
+
+/**
+ * Globe: the live view at twice its resolution. Flat: the whole world in
+ * Equal Earth, which MapLibre can't show, drawn separately.
+ */
 async function exportPng() {
   exporting.value = true;
+  const date = new Date().toISOString().slice(0, 10);
   try {
-    const url = await capture(2);
-    if (!url) return;
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ournations-${new Date().toISOString().slice(0, 10)}.png`;
-    link.click();
+    if (projection.value === 'globe') {
+      const url = await capture(2);
+      if (url) download(url, `ournations-${date}.png`);
+      return;
+    }
+    const blob = await renderPoster();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    download(url, `ournations-equal-earth-${date}.png`);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    console.warn('[export]', error);
   } finally {
     exporting.value = false;
   }
@@ -134,8 +153,8 @@ async function exportPng() {
           </button>
           <button
             type="button"
-            :aria-pressed="projection === 'mercator'"
-            @click="projection = 'mercator'"
+            :aria-pressed="projection === 'equal-earth'"
+            @click="projection = 'equal-earth'"
           >
             Flat
           </button>
@@ -144,6 +163,7 @@ async function exportPng() {
           type="button"
           class="button"
           :disabled="exporting"
+          :title="projection === 'globe' ? 'The view as shown, at twice the resolution' : 'The whole world in the Equal Earth projection'"
           @click="exportPng"
         >
           {{ exporting ? 'Rendering…' : 'Export PNG' }}
