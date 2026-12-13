@@ -134,8 +134,8 @@ async function exportPng() {
           </button>
           <button
             type="button"
-            :aria-pressed="projection === 'mercator'"
-            @click="projection = 'mercator'"
+            :aria-pressed="projection === 'equal-earth'"
+            @click="projection = 'equal-earth'"
           >
             Flat
           </button>
