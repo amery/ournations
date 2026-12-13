@@ -35,11 +35,17 @@ export interface CulturalProperties extends RowProperties {
 
 /** Properties of `historical.geojson`. */
 export interface HistoricalProperties extends RowProperties {
+  /** Label points: the part's area in km². */
+  area?: number
   /** Derived from the suzerain in the build, so an empire's subjects match. */
   hue: number
+  /** Label points: the polity's largest part. */
+  main?: true
   name?: string
   /** Corrected rows: what was corrected, or the situation. */
   note?: string
+  /** `label`: a label point for each large part of a named row. */
+  part?: 'label'
   partOf?: string
   precision?: number
   /** Corrected rows: what the row rests on (absent: the upstream snapshot). */
