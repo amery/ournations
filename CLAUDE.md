@@ -57,19 +57,32 @@ Run lint + typecheck + build before every commit.
 
 ## Pull requests and commits
 
-* Work on a branch and open a pull request into `main`; the owner merges
-  it with a merge commit. Don't push to `main` directly. Each branch gets
-  a Preview (`<branch>-ournations.apptly.workers.dev`): test it and link it
-  in the pull request.
+* Work on a branch and open a pull request into `main`; the owner reviews
+  it and merges it with a merge commit. Don't push to `main` directly. Each
+  branch gets a Preview (`<branch>-ournations.apptly.workers.dev`): test it
+  and link it in the pull request.
+* Nothing goes on GitHub under the owner's name without the owner's
+  approval: pushes, opening a pull request (its title and description),
+  comments, replies and resolved threads. Prepare it in the chat and
+  post it once approved.
+* Push when the work is finished and checked locally, not along the
+  way: each push to a pull request spends a CodeRabbit review, and its
+  free allowance runs out. Batch fixes into one push.
 * Every commit must build and deploy on its own (lint + typecheck + build).
   Workers Builds builds only the newest commit of each push (production
   for `main`, a Preview per branch), so check the others locally.
-  Fold fixes into the commit they fix; rewrite the branch (force-push with
-  a lease) if a commit turns out broken, as long as it isn't merged.
+  Fold fixes into the commit they fix, never as extra commits:
+  `git commit --fixup=<sha>`, then
+  `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`, and
+  force-push with a lease, as long as the branch isn't merged.
+* CodeRabbit reviews pull requests. Check each finding against the code
+  and bring it to the owner with the proposed fix and reply, including
+  findings "outside the diff"; post and resolve nothing yourself.
 * Commit messages end with the `Co-Authored-By` line only: no
   `Claude-Session:` trailer or other session links.
 * Check a pushed commit's build:
   `gh api repos/amery/ournations/commits/<sha>/check-runs`.
+* Deferred features are the checklist under the README's Roadmap.
 
 ## Style (@poupe/eslint-config via @nuxt/eslint)
 
@@ -195,6 +208,9 @@ inspector, hover and scrubber iterate the registry. Put derived values
     initialisers read `useRequestURL()`), so the first render matches.
   * The address bar follows the view with `history.replaceState` once the
     view changes, not on load.
+* The interface is dark only. MapLibre's controls are restyled in
+  `main.css` with the panels' colour variables, and its own icons (dark
+  drawings) are shown light with `filter: invert(1) hue-rotate(180deg)`.
 * MapLibre 6 has no `styleimagemissing` event: images on demand go through
   `map.setMissingStyleImageResolver`.
 * Wrangler `build.command` runs `npm run build` before deploy/dev. A running
@@ -211,46 +227,3 @@ inspector, hover and scrubber iterate the registry. Put derived values
 Headless Chromium needs `--enable-unsafe-swiftshader --use-angle=swiftshader
 --ignore-gpu-blocklist`; route through `HTTPS_PROXY` (bypass 127.0.0.1) for
 terrain tiles. Wait for `.globe__status` to detach before screenshots.
-
-## Open ideas
-
-Next refactor phases (agreed direction):
-
-* GREG as its own division (in ournations-data), rows marked
-  `recorded: 1964` (Atlas Narodov Mira); shapefile from icr.ethz.ch, which
-  this session's network can't reach (upload or allow the host)
-* Native Land as its own division (needs `NATIVE_LAND_API_KEY`); the old
-  merge into `cultural` was removed
-* Cultural eras: `eras: [{ from, to, select }]` per nation → dated rows
-  (`entity` = nation, `id` = `nation@from`); selectors with `exclude`
-  (e.g. Béarn) and hand-drawn polygons
-* States layer with real dated borders (CShapes 2.0, 1886–2019; check the
-  licence) beside today's ghosted borders
-* Continuous scrubber (any year, ticks at change years); the link would
-  then keep any year, not only a stop
-* PMTiles on R2 (range requests) for large layers; needs tippecanoe. Same
-  rows and date filter.
-* Terrain that shows natural borders more clearly. Try, in order:
-  1. hillshade above the cultural and historical fills, so relief shades
-     through the colours;
-  2. stronger hillshade exaggeration and shadow contrast; multidirectional
-     shading if our MapLibre supports it;
-  3. optional 3D terrain (`map.setTerrain()` on the AWS elevation tiles) as
-     a toggle, checking the GPU cost;
-  4. an elevation colour ramp (`color-relief`, if our MapLibre has it);
-  5. natural borders as lines: more prominent rivers (Natural Earth 10m,
-     weighted by size), HydroBASINS watersheds (check the licence), contours
-     in the browser (`maplibre-contour`), stronger outlines on the
-     mountain-range polygons.
-
-Other ideas:
-
-* Link previews: canonical URL, Open Graph tags and a share image
-* The link could also name the place shown in the inspector
-* Dymaxion poster (Fuller's Airocean projection; interrupted:
-  `addProjection` takes one continuous projection, so it needs another
-  renderer, e.g. d3-geo-polygon)
-* Flat view and poster: hillshade (a shaded-relief raster cut in Equal
-  Earth, as tiles in its grid)
-* Historical labels still repeat per polygon part
-* Self-host the AWS terrain tiles on R2
