@@ -139,6 +139,7 @@ async function exportPng() {
       </label>
 
       <div class="layers__footer">
+        <!-- Switching builds a new map: not while an export reads the old one. -->
         <div
           class="segmented"
           role="group"
@@ -147,6 +148,7 @@ async function exportPng() {
           <button
             type="button"
             :aria-pressed="projection === 'globe'"
+            :disabled="exporting"
             @click="projection = 'globe'"
           >
             Globe
@@ -154,6 +156,7 @@ async function exportPng() {
           <button
             type="button"
             :aria-pressed="projection === 'equal-earth'"
+            :disabled="exporting"
             @click="projection = 'equal-earth'"
           >
             Flat
