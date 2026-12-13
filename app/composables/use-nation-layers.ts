@@ -1,25 +1,30 @@
-import type { DivisionKey, InspectorResult, LayerState } from '~/divisions';
+import type { DivisionKey, InspectorResult } from '~/divisions';
 
 import { DIVISIONS } from '~/divisions';
+import { defaultLayers, readView } from '~/utils/shared-view';
 import { DEFAULT_YEAR } from '~/utils/timeline';
 
 /** The globe, or the whole world flat in Equal Earth. */
 export type Projection = 'equal-earth' | 'globe';
 
-const defaultLayers = () => Object.fromEntries(
-  DIVISIONS.map((division) => [division.key, { ...division.defaults }]),
-) as Record<DivisionKey, LayerState>;
+/** Names of the projections in the interface. */
+export const PROJECTION_LABELS: Record<Projection, string> = {
+  'equal-earth': 'Flat map (Equal Earth)',
+  'globe': 'Globe',
+};
 
 /**
  * Shared, SSR-safe reactive state for the layer stack, the time-drift year and
- * the inspector readout.
+ * the inspector readout. A link's query sets where they start (see
+ * `shared-view.ts`).
  */
 export function useNationLayers() {
-  const layers = useState('layers', defaultLayers);
   const { timeline } = useDataRelease();
-  const year = useState('year', () => timeline.value[0] ?? DEFAULT_YEAR);
-  const autoLens = useState('auto-lens', () => false);
-  const projection = useState<Projection>('projection', () => 'globe');
+  const fromLink = () => readView(useRequestURL().searchParams, timeline.value);
+  const layers = useState('layers', () => fromLink().layers ?? defaultLayers());
+  const year = useState('year', () => fromLink().year ?? timeline.value[0] ?? DEFAULT_YEAR);
+  const autoLens = useState('auto-lens', () => fromLink().autoLens ?? false);
+  const projection = useState<Projection>('projection', () => fromLink().projection ?? 'globe');
   const inspection = useState<InspectorResult | undefined>('inspection', () => undefined);
 
   /** Effective strength of each division, honouring visibility and auto-lens. */

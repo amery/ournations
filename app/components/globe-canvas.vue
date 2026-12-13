@@ -6,6 +6,7 @@ import type { DivisionKey, InspectorEntry } from '~/divisions';
 import * as maplibregl from 'maplibre-gl';
 
 import type { Projection } from '~/composables/use-nation-layers';
+import type { Camera } from '~/utils/shared-view';
 
 import { DIVISION_BY_KEY, DIVISIONS, isDataFile } from '~/divisions';
 import { whenSourcesLoaded } from '~/utils/map-events';
@@ -20,6 +21,7 @@ import { drawImagesOnDemand, PROJECTIONS, setUpMapLibre } from '~/utils/maplibre
 
 const { inspection, projection, strengths, year } = useNationLayers();
 const { register } = useGlobeSnapshot();
+const { camera } = useSharedView();
 const { dataUrl, failure: dataFailure, release } = useDataRelease();
 
 const container = useTemplateRef<HTMLDivElement>('map-root');
@@ -117,10 +119,10 @@ function wireHover(target: maplibregl.Map, layerId: string, source: string) {
   });
 }
 
-/** Where a new map starts: the opening view, or the last map's. */
-interface View {
-  center: maplibregl.LngLatLike
-  zoom: number
+/** Where `target` looks now. */
+function cameraOf(target: maplibregl.Map): Camera {
+  const { lat, lng } = target.getCenter();
+  return { bearing: target.getBearing(), center: [lng, lat], pitch: target.getPitch(), zoom: target.getZoom() };
 }
 
 /**
@@ -128,12 +130,14 @@ interface View {
  * when the sources load, so a map can't change between the globe and Equal
  * Earth: switching builds a new one (see the `projection` watcher).
  */
-function createMap(target: HTMLDivElement, chosen: Projection, view: View) {
+function createMap(target: HTMLDivElement, chosen: Projection, view: Camera) {
   const created = new maplibregl.Map({
     attributionControl: { compact: true, customAttribution: ATTRIBUTION },
+    bearing: view.bearing,
     center: view.center,
     container: target,
     maxPitch: 70,
+    pitch: view.pitch,
     style: createStyle(dataUrl, year.value, strengths.value, PROJECTIONS[chosen]),
     zoom: view.zoom,
   });
@@ -158,6 +162,9 @@ function createMap(target: HTMLDivElement, chosen: Projection, view: View) {
   });
 
   register(created);
+  created.on('moveend', () => {
+    camera.value = cameraOf(created);
+  });
   created.on('click', inspect);
   for (const { layer } of LAYERS) {
     if (layer.hover && 'source' in layer.spec && typeof layer.spec.source === 'string') {
@@ -183,7 +190,7 @@ onMounted(async () => {
   }
   try {
     await setUpMapLibre();
-    createMap(container.value, projection.value, { center: [10, 30], zoom: 1.6 });
+    createMap(container.value, projection.value, camera.value);
   } catch (error) {
     reportFailure(error);
   }
@@ -193,7 +200,7 @@ watch(strengths, applyPaint);
 watch(year, applyYear);
 watch(projection, (chosen) => {
   if (!map || !container.value) return;
-  const view = { center: map.getCenter(), zoom: map.getZoom() };
+  const view = cameraOf(map);
   removeMap();
   failure.value = undefined;
   loading.value = true;
