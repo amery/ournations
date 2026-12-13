@@ -150,9 +150,12 @@ function createMap(target: HTMLDivElement, chosen: Projection, view: View) {
     applyPaint();
     applyYear(year.value);
   });
+  // A replaced map's outcome no longer shows.
   whenSourcesLoaded(created, DATA_SOURCES).then(() => {
     if (map === created) loading.value = false;
-  }, reportFailure);
+  }, (error: unknown) => {
+    if (map === created) reportFailure(error);
+  });
 
   register(created);
   created.on('click', inspect);
@@ -192,6 +195,7 @@ watch(projection, (chosen) => {
   if (!map || !container.value) return;
   const view = { center: map.getCenter(), zoom: map.getZoom() };
   removeMap();
+  failure.value = undefined;
   loading.value = true;
   try {
     createMap(container.value, chosen, view);

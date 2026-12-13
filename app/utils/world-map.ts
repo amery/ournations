@@ -3,6 +3,7 @@ import type { DataUrl, Strengths } from '~/utils/map-style';
 import * as maplibregl from 'maplibre-gl';
 
 import { EQUAL_EARTH, equalEarth } from '~/utils/equal-earth.mjs';
+import { whenSourcesLoaded } from '~/utils/map-events';
 import { createStyle } from '~/utils/map-style';
 import { drawImagesOnDemand, setUpMapLibre } from '~/utils/maplibre-setup';
 
@@ -28,15 +29,25 @@ export interface WorldOptions {
   year: number
 }
 
-/** Resolve once `map` has drawn everything it is loading. */
-function whenDrawn(map: maplibregl.Map): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('the map took too long to draw')), TIMEOUT);
-    map.once('idle', () => {
-      clearTimeout(timer);
-      resolve();
-    });
+/**
+ * Resolve once `map` has loaded `sources` and drawn them. Reject if one
+ * fails to load, rather than give a poster without its layer, or if it all
+ * takes longer than {@link TIMEOUT}.
+ */
+async function whenDrawn(map: maplibregl.Map, sources: readonly string[]): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('the map took too long to draw')), TIMEOUT);
   });
+  const drawn = (async () => {
+    await whenSourcesLoaded(map, sources);
+    await map.once('idle');
+  })();
+  try {
+    await Promise.race([drawn, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -56,6 +67,8 @@ export async function drawWorld(context: CanvasRenderingContext2D, options: Worl
     width: `${options.width}px`,
   });
   document.body.append(holder);
+  const style = createStyle(options.dataUrl, options.year, options.strengths, EQUAL_EARTH);
+  const sources = Object.entries(style.sources).filter(([, source]) => source.type === 'geojson').map(([id]) => id);
   let map: maplibregl.Map | undefined;
   try {
     map = new maplibregl.Map({
@@ -70,12 +83,12 @@ export async function drawWorld(context: CanvasRenderingContext2D, options: Worl
       // allow 8192 or more.
       maxCanvasSize: [8192, 8192],
       pixelRatio: options.pixelRatio,
-      style: createStyle(options.dataUrl, options.year, options.strengths, EQUAL_EARTH),
+      style,
       // The tile square is as wide as the world, and centred on it.
       zoom: Math.log2(options.width / WORLD_AT_ZOOM_0),
     });
     drawImagesOnDemand(map);
-    await whenDrawn(map);
+    await whenDrawn(map, sources);
     context.drawImage(map.getCanvas(), options.left, options.top, options.width, height);
   } finally {
     map?.remove();
