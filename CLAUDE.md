@@ -55,12 +55,17 @@ in `data/`).
 
 Run lint + typecheck + build before every commit.
 
-## Commits
+## Pull requests and commits
 
-* Every commit must build and deploy on its own: Workers Builds builds
-  every pushed commit (production for `main`, a Preview per branch).
-  Fold fixes into the commit they fix before pushing; rewrite the branch
-  if a pushed commit turns out broken.
+* Work on a branch and open a pull request into `main`; the owner merges
+  it with a merge commit. Don't push to `main` directly. Each branch gets
+  a Preview (`<branch>-ournations.apptly.workers.dev`): test it and link it
+  in the pull request.
+* Every commit must build and deploy on its own (lint + typecheck + build).
+  Workers Builds builds only the newest commit of each push (production
+  for `main`, a Preview per branch), so check the others locally.
+  Fold fixes into the commit they fix; rewrite the branch (force-push with
+  a lease) if a commit turns out broken, as long as it isn't merged.
 * Commit messages end with the `Co-Authored-By` line only: no
   `Claude-Session:` trailer or other session links.
 * Check a pushed commit's build:
