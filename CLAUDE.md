@@ -1,8 +1,8 @@
 # CLAUDE.md — Our Nations
 
 3D globe of cultural, linguistic and Indigenous nations. Live at
-<https://ournations.earth> (Cloudflare Workers; `ournations.eu` not yet
-registered). Repo: `amery/ournations`, branch `main`. Pushing to `main`
+<https://ournations.earth> (Cloudflare Workers; `ournations.eu` redirects
+there). Repo: `amery/ournations`, branch `main`. Pushing to `main`
 deploys production via Workers Builds; other branches get preview URLs at
 `<version>-ournations.apptly.workers.dev`. The cloud session can't reach
 `ournations.earth` itself, only `data.ournations.earth`.

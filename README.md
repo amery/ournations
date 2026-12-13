@@ -7,7 +7,7 @@ borders are a removable, ghosted overlay — the "imperial lens".
 
 Built with Nuxt 4, Vue 3 (`<script setup lang="ts">`), TypeScript (strict) and
 MapLibre GL's native globe projection. Deployed to Cloudflare Workers
-(`ournations.earth`, `ournations.eu`).
+(`ournations.earth`; `ournations.eu` redirects there).
 
 ## Layer stack (bottom → top)
 
