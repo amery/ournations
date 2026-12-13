@@ -136,7 +136,43 @@ branches: `npx wrangler versions upload`). Previews are served at
 
 ## Roadmap
 
-1. ~~Core globe & layer stack~~
-2. ~~Time-drift engine~~
-3. ~~Multi-layer inspector & zoom typography~~
-4. Print export — PNG of the view and Equal Earth poster done; Dymaxion to come
+* [x] Core globe & layer stack
+* [x] Time-drift engine
+* [x] Multi-layer inspector & zoom typography
+* [x] Globe or flat map (Equal Earth)
+* [x] Share links; PNG of the view and an Equal Earth poster
+* [ ] Dymaxion poster (Fuller's Airocean projection). It is interrupted, and
+  MapLibre's `addProjection` takes one continuous projection, so it needs
+  another renderer (e.g. d3-geo-polygon).
+* [ ] GREG as its own division (in ournations-data), rows marked
+  `recorded: 1964` (Atlas Narodov Mira); shapefile from icr.ethz.ch
+* [ ] Native Land as its own division (needs `NATIVE_LAND_API_KEY`)
+* [ ] Cultural eras: `eras: [{ from, to, select }]` per nation → dated rows
+  (`entity` = nation, `id` = `nation@from`); selectors with `exclude`
+  (e.g. Béarn) and hand-drawn polygons
+* [ ] States layer with real dated borders (CShapes 2.0, 1886–2019; check
+  the licence) beside today's ghosted borders
+* [ ] Continuous scrubber (any year, ticks at change years); links then
+  keep any year, not only a stop
+* [ ] PMTiles on R2 (range requests) for large layers; needs tippecanoe.
+  Same rows and date filter.
+* [ ] Terrain that shows natural borders more clearly. Try, in order:
+  * [ ] hillshade above the cultural and historical fills, so relief shades
+    through the colours
+  * [ ] stronger hillshade exaggeration and shadow contrast; multidirectional
+    shading if our MapLibre supports it
+  * [ ] optional 3D terrain (`map.setTerrain()` on the AWS elevation tiles),
+    checking the GPU cost
+  * [ ] an elevation colour ramp (`color-relief`, if our MapLibre has it)
+  * [ ] natural borders as lines: more prominent rivers (Natural Earth 10m,
+    weighted by size), HydroBASINS watersheds (check the licence), contours
+    in the browser (`maplibre-contour`), stronger outlines on the
+    mountain-range polygons
+* [ ] Hillshade on the flat map and the poster (a shaded-relief raster cut
+  in Equal Earth, as tiles in its grid)
+* [ ] Self-host the AWS terrain tiles on R2
+* [ ] Light and dark mode: swap the colour variables in `main.css`, and drop
+  the filter on MapLibre's icons for the light theme
+* [ ] Link previews: canonical URL, Open Graph tags and a share image
+* [ ] Links that also name the place shown in the inspector
+* [ ] The poster's footer carries the link to its view
