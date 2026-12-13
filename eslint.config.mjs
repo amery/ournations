@@ -5,7 +5,7 @@ import globals from 'globals';
 import withNuxt from './.nuxt/eslint.config.mjs';
 
 export default withPoupe(withNuxt(), {
-  ignores: ['.nuxt/**', '.output/**', '.wrangler/**', 'data/**', 'public/data/**'],
+  ignores: ['.nuxt/**', '.output/**', '.tmp/**', '.wrangler/**', 'data/**', 'public/data/**'],
 }, {
   files: ['app/**/*.{ts,vue}'],
   languageOptions: { globals: globals.browser },
