@@ -1,5 +1,5 @@
 // Cloudflare Workers deployment for Nuxt (nitro preset: cloudflare_module).
-// `npm run deploy` builds and publishes; `npm run cf:preview` runs locally.
+// `pnpm cf:deploy` builds and publishes; `pnpm cf:preview` runs locally.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ournations",
@@ -7,7 +7,7 @@
   // Wrangler runs this before deploy / dev, so `npx wrangler deploy` works on
   // its own (e.g. Workers Builds with an empty build command).
   "build": {
-    "command": "npm run build",
+    "command": "pnpm build",
     "watch_dir": ["app", "shared", "public"]
   },
   "compatibility_date": "2026-12-01",

@@ -1,0 +1,7 @@
+allowBuilds:
+  esbuild: true
+  workerd: true
+overrides:
+  '@mapbox/node-pre-gyp>tar': ^8.1.8
+  katex: ^0.19.1
+  minimatch: ^11.0.13

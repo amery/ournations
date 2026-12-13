@@ -38,14 +38,23 @@ Wrangler 4.
 ## Commands
 
 ```sh
-npm run dev           # nuxt dev
-npm run lint          # eslint . (must pass)
-npm run typecheck     # nuxt typecheck (must pass)
-npm run build         # nuxt build
-npm run cf:preview    # wrangler dev (runs build first via build.command)
-npm run deploy        # wrangler deploy (runs build first)
-npm run glyphs        # label glyphs → public/fonts/ (committed)
+pnpm dev              # nuxt dev
+pnpm lint             # eslint --fix .
+pnpm lint:check       # eslint . (must pass)
+pnpm typecheck        # nuxt typecheck (must pass)
+pnpm build            # nuxt build
+pnpm cf:preview       # wrangler dev (runs build first via build.command)
+pnpm cf:deploy        # wrangler deploy (runs build first)
+pnpm glyphs           # label glyphs → public/fonts/ (committed)
+pnpm clean            # remove .nuxt, .output, .wrangler and node_modules
 ```
+
+`packageManager` in `package.json` pins the pnpm version, and pnpm
+switches to it when started with another. `pnpm-workspace.yaml` holds
+pnpm's settings: `overrides`, and `allowBuilds`, the packages whose
+install scripts may run. After changing dependencies: `pnpm clean`, then
+`pnpm dedupe` (`clean` runs rimraf, so on a fresh checkout
+`pnpm install` comes first). ournations-data in `data/` uses npm.
 
 To try data that isn't the current release: `NUXT_PUBLIC_DATA_BASE` set to
 `https://data.ournations.earth/v/<hash>` (from ournations-data's
@@ -91,7 +100,7 @@ Run lint + typecheck + build before every commit.
 * Multiline interface members: no delimiters
 * **Kebab-case filenames everywhere**, including components (`globe-canvas.vue`)
 * Perfectionist sorts imports, object keys, interface members, union types,
-  and `package.json` keys — run `npm run lint:fix`
+  and `package.json` keys — run `pnpm lint`
 * unicorn: no abbreviations (`event` not `e`, `response` not `res`), no
   `forEach`, `consistent-function-scoping` (hoist helpers to module scope),
   default import for `node:path`
@@ -217,7 +226,7 @@ derived values (colours, labels) in the data build, not the client.
   drawings) are shown light with `filter: invert(1) hue-rotate(180deg)`.
 * MapLibre 6 has no `styleimagemissing` event: images on demand go through
   `map.setMissingStyleImageResolver`.
-* Wrangler `build.command` runs `npm run build` before deploy/dev. A running
+* Wrangler `build.command` runs `pnpm build` before deploy/dev. A running
   `wrangler dev` rebuilds on change and holds Nuxt's build lock — stop it
   before running `nuxt build` manually.
 * ESLint 10 resolves configurations per directory: `.nuxt/**` must stay ignored.

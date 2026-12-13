@@ -110,20 +110,26 @@ approximation gets wrong, and the inspector labels them as approximate.
 ## Development
 
 ```sh
-npm install
-npm run dev           # http://localhost:3000
-npm run lint          # @poupe/eslint-config via @nuxt/eslint
-npm run typecheck
-npm run glyphs        # label glyphs → public/fonts/ (committed)
+pnpm install
+pnpm dev              # http://localhost:3000
+pnpm lint             # @poupe/eslint-config via @nuxt/eslint, with fixes
+pnpm lint:check       # reports without fixing
+pnpm typecheck
+pnpm glyphs           # label glyphs → public/fonts/ (committed)
+pnpm clean            # remove .nuxt, .output, .wrangler and node_modules
 ```
+
+`packageManager` in `package.json` pins the pnpm version, and pnpm
+switches to it when started with another. Node 24 and earlier include
+corepack: `corepack enable` puts `pnpm` on your path.
 
 ## Deploy (Cloudflare Workers)
 
 Nitro preset `cloudflare_module`; configuration in `wrangler.jsonc`.
 
 ```sh
-npm run cf:preview    # wrangler dev: builds, then runs in workerd locally
-npm run deploy        # wrangler deploy: builds, then publishes
+pnpm cf:preview       # wrangler dev: builds, then runs in workerd locally
+pnpm cf:deploy        # wrangler deploy: builds, then publishes
 ```
 
 `wrangler.jsonc` declares `build.command`, so `wrangler deploy` runs the
