@@ -18,7 +18,8 @@ const index = computed({
   },
 });
 
-const playing = ref(false);
+/** Shared, so the share dialog can hold the year while it is open. */
+const playing = useState('playing', () => false);
 let timer: ReturnType<typeof setInterval> | undefined;
 
 function stop() {
@@ -37,6 +38,10 @@ function play() {
     index.value += 1;
   }, 1600);
 }
+
+watch(playing, (value) => {
+  if (!value) stop();
+});
 
 function step(delta: number) {
   stop();

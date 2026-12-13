@@ -7,7 +7,7 @@ borders are a removable, ghosted overlay — the "imperial lens".
 
 Built with Nuxt 4, Vue 3 (`<script setup lang="ts">`), TypeScript (strict) and
 MapLibre GL's native globe projection. Deployed to Cloudflare Workers
-(`ournations.earth`, `ournations.eu`).
+(`ournations.earth`; `ournations.eu` redirects there).
 
 ## Layer stack (bottom → top)
 
@@ -33,8 +33,10 @@ spill into the ocean.
 * Every inspector card names its source: the division's data and licence,
   plus what the claim rests on (a UN resolution, a snapshot year, a correction)
 * Hover highlight on cultural nations
-* Globe / flat (Equal Earth) toggle; PNG export: the globe view at 2×, or
-  from the flat view a whole-world Equal Earth poster
+* Globe or flat map (Equal Earth), from buttons on the map
+* Share and download: a link that opens the same view (year, layers,
+  projection and place; the address bar follows the view), a PNG of the
+  view at 2×, or a whole-world Equal Earth poster
 
 ## Divisions
 
@@ -137,4 +139,4 @@ branches: `npx wrangler versions upload`). Previews are served at
 1. ~~Core globe & layer stack~~
 2. ~~Time-drift engine~~
 3. ~~Multi-layer inspector & zoom typography~~
-4. Print export — globe PNG and Equal Earth poster done; Airocean to come
+4. Print export — PNG of the view and Equal Earth poster done; Dymaxion to come

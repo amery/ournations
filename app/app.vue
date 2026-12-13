@@ -11,6 +11,9 @@ await callOnce('data-release', async () => {
   }
 });
 
+const { followInAddressBar } = useSharedView();
+onMounted(followInAddressBar);
+
 const DATA_REPOSITORY = 'https://github.com/amery/ournations-data';
 const dataLink = computed(() => release.value?.commit ?
   `${DATA_REPOSITORY}/tree/${release.value.commit}` :
@@ -90,5 +93,7 @@ const dataLink = computed(() => release.value?.commit ?
     <div class="dock dock--bottom">
       <TimeScrubber />
     </div>
+
+    <ShareDialog />
   </div>
 </template>
