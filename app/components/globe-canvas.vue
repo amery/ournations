@@ -9,6 +9,7 @@ import type { Projection } from '~/composables/use-nation-layers';
 import type { Camera } from '~/utils/shared-view';
 
 import { DIVISION_BY_KEY, DIVISIONS, isDataFile } from '~/divisions';
+import { ICONS, MapButtons } from '~/utils/map-buttons';
 import { whenSourcesLoaded } from '~/utils/map-events';
 import {
   createStyle,
@@ -20,6 +21,7 @@ import {
 import { drawImagesOnDemand, PROJECTIONS, setUpMapLibre } from '~/utils/maplibre-setup';
 
 const { inspection, projection, strengths, year } = useNationLayers();
+const sharing = useState('share-open', () => false);
 const { register } = useGlobeSnapshot();
 const { camera } = useSharedView();
 const { dataUrl, failure: dataFailure, release } = useDataRelease();
@@ -143,7 +145,23 @@ function createMap(target: HTMLDivElement, chosen: Projection, view: Camera) {
   });
   map = created;
   drawImagesOnDemand(created);
+  // Bottom corners stack upwards: share above the views above the zoom.
   created.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+  created.addControl(new MapButtons((['globe', 'equal-earth'] as const).map((choice) => ({
+    icon: choice === 'globe' ? ICONS.globe : ICONS.flat,
+    label: PROJECTION_LABELS[choice],
+    onClick: () => {
+      projection.value = choice;
+    },
+    pressed: choice === chosen,
+  }))), 'bottom-right');
+  created.addControl(new MapButtons([{
+    icon: ICONS.share,
+    label: 'Share or download this view',
+    onClick: () => {
+      sharing.value = true;
+    },
+  }]), 'bottom-right');
   created.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   created.on('load', () => {

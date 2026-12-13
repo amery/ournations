@@ -93,5 +93,7 @@ const dataLink = computed(() => release.value?.commit ?
     <div class="dock dock--bottom">
       <TimeScrubber />
     </div>
+
+    <ShareDialog />
   </div>
 </template>

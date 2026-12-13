@@ -2,6 +2,24 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 
 let current: MapLibreMap | undefined;
 
+/** How long to wait for the map's tiles before giving up. */
+const IDLE_TIMEOUT_MS = 30_000;
+
+/** Resolve when `map` has drawn every tile it asked for, or fail after a while. */
+function whenIdle(map: MapLibreMap): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      map.off('idle', done);
+      reject(new Error('the map did not finish loading'));
+    }, IDLE_TIMEOUT_MS);
+    function done() {
+      clearTimeout(timer);
+      resolve();
+    }
+    map.once('idle', done);
+  });
+}
+
 /** Make `map` the globe that {@link captureGlobe} renders. */
 function registerGlobe(map: MapLibreMap | undefined) {
   current = map;
@@ -20,7 +38,7 @@ async function captureGlobe(scale = 2): Promise<string | undefined> {
   const previous = map._overridePixelRatio;
   try {
     map.setPixelRatio(map.getPixelRatio() * scale);
-    await new Promise<void>((resolve) => map.once('idle', () => resolve()));
+    await whenIdle(map);
     return await new Promise<string>((resolve) => {
       map.once('render', () => resolve(map.getCanvas().toDataURL('image/png')));
       map.triggerRepaint();

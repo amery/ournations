@@ -92,19 +92,23 @@ app/divisions/               one file per kind of division + index.ts registry
   types.ts                   DivisionDefinition, defineDivision, DataFile
 app/components/
   globe-canvas.vue           MapLibre map, inside <ClientOnly> in app.vue
-  layer-control.vue          toggles, opacity, auto-lens, projection, PNG
+  layer-control.vue          toggles, opacity, auto-lens
+  share-dialog.vue           link to the view, PNG downloads
   time-scrubber.vue          timeline stops, playback
   nation-inspector.vue       stacked click readout
 app/composables/
-  use-nation-layers.ts       useState: layers, year, autoLens, strengths
+  use-nation-layers.ts       useState: layers, year, autoLens, projection
+  use-shared-view.ts         camera, link to the view, address bar
   use-data-release.ts        current release from R2: base URL, timeline
   use-globe-snapshot.ts      PNG export of the globe view
-  use-flat-poster.ts         Equal Earth poster (the Flat view's export)
+  use-flat-poster.ts         Equal Earth poster of the whole world
 app/utils/map-style.ts       createStyle(), date filter, opacity
 app/utils/maplibre-setup.ts  worker, Equal Earth, pattern images
 app/utils/equal-earth.mjs    Equal Earth for MapLibre (page and workers)
 app/utils/world-map.ts       the whole world drawn off screen, for the poster
 app/utils/map-events.ts      whenSourcesLoaded
+app/utils/map-buttons.ts     buttons on the map: projection, share
+app/utils/shared-view.ts     the view to and from a link's query
 app/utils/timeline.ts        BERLIN_CONFERENCE, DEFAULT_YEAR, eraOf
 shared/types/geo.ts          row schemas (#shared/types/geo)
 data/                        ournations-data (submodule, development only)
@@ -181,6 +185,16 @@ inspector, hover and scrubber iterate the registry. Put derived values
   (the tile square is the world's width). `preserveDrawingBuffer` keeps
   the picture to copy; `maxCanvasSize` is raised from 4096, which would
   lower the resolution.
+* **The link** (`shared-view.ts`): `year`, `view` (`globe` or
+  `equal-earth`), `map=zoom/lat/lng[/bearing/pitch]`,
+  `layers=key:percent,…` (divisions not listed are hidden), `lens=auto`.
+  * Missing or malformed parts keep their defaults, so a link may set only
+    some (`?map=3.1/49/14` opens on Europe). Links the app writes name every
+    setting, so they still show the same map when the defaults change.
+  * The state starts from the link on the server (the `useState`
+    initialisers read `useRequestURL()`), so the first render matches.
+  * The address bar follows the view with `history.replaceState` once the
+    view changes, not on load.
 * MapLibre 6 has no `styleimagemissing` event: images on demand go through
   `map.setMissingStyleImageResolver`.
 * Wrangler `build.command` runs `npm run build` before deploy/dev. A running
@@ -212,7 +226,8 @@ Next refactor phases (agreed direction):
   (e.g. Béarn) and hand-drawn polygons
 * States layer with real dated borders (CShapes 2.0, 1886–2019; check the
   licence) beside today's ghosted borders
-* Continuous scrubber (any year, ticks at change years), year in the URL
+* Continuous scrubber (any year, ticks at change years); the link would
+  then keep any year, not only a stop
 * PMTiles on R2 (range requests) for large layers; needs tippecanoe. Same
   rows and date filter.
 * Terrain that shows natural borders more clearly. Try, in order:
@@ -231,9 +246,10 @@ Next refactor phases (agreed direction):
 Other ideas:
 
 * Link previews: canonical URL, Open Graph tags and a share image
-* Shareable views: year, layers and camera position in the URL
-* Airocean poster (interrupted: `addProjection` takes one continuous
-  projection, so it needs another renderer, e.g. d3-geo-polygon)
+* The link could also name the place shown in the inspector
+* Dymaxion poster (Fuller's Airocean projection; interrupted:
+  `addProjection` takes one continuous projection, so it needs another
+  renderer, e.g. d3-geo-polygon)
 * Flat view and poster: hillshade (a shaded-relief raster cut in Equal
   Earth, as tiles in its grid)
 * Historical labels still repeat per polygon part
