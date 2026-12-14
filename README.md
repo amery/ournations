@@ -13,8 +13,8 @@ MapLibre GL's native globe projection. Deployed to Cloudflare Workers
 
 | # | Layer | Treatment | Source |
 | - | ----- | --------- | ------ |
-| 1 | Physical Earth & relief | Land mask, hillshade (incl. bathymetry), rivers, named physical regions | Natural Earth; Mapzen/AWS Terrain Tiles |
-| 2 | Cultural & Indigenous homelands | Soft 45 % colour washes by language family, blurred borders, zoom-gated labels | Curated admin-proxy set |
+| 1 | Physical Earth & relief | Land mask, hillshade (including bathymetry), rivers, named physical regions | Natural Earth; Mapzen/AWS Terrain Tiles |
+| 2 | Cultural & Indigenous homelands | Soft 45 % colour washes by language family, blurred borders, zoom-gated labels | Natural Earth Admin 0 and 1, curated |
 | 3 | Historical polities | Tinted by suzerain so empires read as one colour; time slices from 18 snapshots, 1500–2010, plus documented corrections | aourednik/historical-basemaps, with our corrections |
 | 4 | Modern state borders | A reference, drawn as the UN defines them: dashed wireframe at 40 % opacity; disputed areas (e.g. occupied Crimea) hatched, with the UN position and its source; optional auto-lens fades it in 1815 → 1884 | Natural Earth Admin 0 and disputed areas, with UN positions |
 
@@ -36,7 +36,8 @@ spill into the ocean.
 * Globe or flat map (Equal Earth), from buttons on the map
 * Share and download: a link that opens the same view (year, layers,
   projection and place; the address bar follows the view), a PNG of the
-  view at 2×, or a whole-world Equal Earth poster
+  view at twice the screen's resolution, or a whole-world Equal Earth
+  poster
 
 ## Divisions
 
@@ -55,15 +56,15 @@ The data has its own repository,
 sources (unchanged, pinned, with their licences), our own curation (the
 nations, the UN positions, corrections to upstream errors), the dataset
 built from them, and the publishing. It publishes to a public R2 bucket at
-`data.ournations.earth`, and the app reads it from there and nothing
-else: `release.json` names the current release, whose files live under
+`data.ournations.earth`, and the app reads it from there:
+`release.json` names the current release, whose files live under
 `v/<hash>/` and never change. New data reaches the site within minutes of
 being published, without an app deploy.
 
 A row is one thing over one span of time:
 
 ```json
-{"type":"Feature","properties":{"id":"france@1815","entity":"france","from":1815,"to":1880,"name":"France",…},"geometry":{…}}
+{"type":"Feature","properties":{"id":"france@1815","entity":"france","from":1815,"to":1880,…},"geometry":{…}}
 ```
 
 `id` is unique within the division; `entity` groups the time slices of one
@@ -86,20 +87,17 @@ claims Natural Earth notes keep its state and are hatched with its note.
 `npm run publish:r2` prints it), or `/data` for files in `public/data/`,
 for local development. `data/` is ournations-data as a git submodule, for
 working on both together (`git submodule update --init --checkout data`);
-the app never reads it.
+the app doesn't read it.
 
 ### Cultural layer: what it is and isn't
 
-Without an API key the cultural layer is a **curated set of 137 nations
+The cultural layer is a **curated set of 137 nations
 assembled from real Natural Earth admin-1/admin-0 geometry**
 (`curation/cultural-nations.mjs` in ournations-data) across 23 language
 families: from Breizh, Kernow, Euskal Herria and Sápmi to Circassia, Sakha,
 Shan, Bangsamoro, Darfur, Kongo, Guna Yala and Wallmapu. These are
 administrative stand-ins; each entry carries a note on what the
 approximation gets wrong, and the inspector labels them as approximate.
-
-Higher-fidelity sources (GREG, Native Land Digital) are planned as
-divisions of their own rather than merged into this one.
 
 ### Licences
 
@@ -121,18 +119,18 @@ npm run glyphs        # label glyphs → public/fonts/ (committed)
 
 ## Deploy (Cloudflare Workers)
 
-Nitro preset `cloudflare_module`; config in `wrangler.jsonc`.
+Nitro preset `cloudflare_module`; configuration in `wrangler.jsonc`.
 
 ```sh
 npm run cf:preview    # wrangler dev: builds, then runs in workerd locally
 npm run deploy        # wrangler deploy: builds, then publishes
 ```
 
-`wrangler.jsonc` declares `build.command`, so `wrangler deploy` always runs
-the Nuxt build first. With Workers Builds the build-command field can stay
+`wrangler.jsonc` declares `build.command`, so `wrangler deploy` runs the
+Nuxt build first. With Workers Builds the build-command field can stay
 empty; the deploy command is `npx wrangler deploy` (non-production
-branches: `npx wrangler versions upload`). Previews are served at
-`<version>-ournations.apptly.workers.dev`.
+branches: `npx wrangler preview`). Previews are named after the branch
+and served at `<branch>-ournations.apptly.workers.dev`.
 
 ## Roadmap
 

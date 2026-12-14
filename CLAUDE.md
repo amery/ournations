@@ -2,17 +2,17 @@
 
 3D globe of cultural, linguistic and Indigenous nations. Live at
 <https://ournations.earth> (Cloudflare Workers; `ournations.eu` redirects
-there). Repo: `amery/ournations`, branch `main`. Pushing to `main`
+there). Repository: `amery/ournations`, branch `main`. Pushing to `main`
 deploys production via Workers Builds; other branches get preview URLs at
-`<version>-ournations.apptly.workers.dev`. The cloud session can't reach
+`<branch>-ournations.apptly.workers.dev`. The cloud session can't reach
 `ournations.earth` itself, only `data.ournations.earth`.
 
 The data lives in its own repository, `amery/ournations-data` (sources,
 curation, rows, publishing; see its CLAUDE.md). It publishes to R2 at
-`data.ournations.earth`; the app reads `release.json` there and nothing
-else. `data/` here is that repository as a git submodule, for working on
-both together; the app never reads it, and normal clones and Workers
-Builds don't fetch it (`update = none`). To fetch it:
+`data.ournations.earth`; the app reads its data there, starting from
+`release.json`. `data/` here is that repository as a git submodule, for
+working on both together; the app doesn't read it, and normal clones and
+Workers Builds don't fetch it (`update = none`). To fetch it:
 `git submodule update --init --checkout data`.
 
 ## Editorial principles
@@ -25,12 +25,12 @@ Builds don't fetch it (`update = none`). To fetch it:
   URL); inspector cards add `source` for what a specific claim rests on (a
   UN resolution, a snapshot year, a correction). Fix upstream errors in a
   committed table with the reason, never silently.
-* Write British English and plain words in the interface, docs, comments
-  and commit messages (licence, colour, recognise; no jargon).
+* Write British English and plain words in the interface, documentation,
+  comments and commit messages (licence, colour, recognise; no jargon).
 
 ## Stack
 
-Nuxt 4 (`app/` dir), Vue 3 `<script setup lang="ts">`, strict TypeScript,
+Nuxt 4 (`app/` directory), Vue 3 `<script setup lang="ts">`, strict TypeScript,
 MapLibre GL 6 (globe, and Equal Earth added with its experimental
 `addProjection`), Nitro preset `cloudflare_module`,
 Wrangler 4.
@@ -78,15 +78,16 @@ Run lint + typecheck + build before every commit.
 * CodeRabbit reviews pull requests. Check each finding against the code
   and bring it to the owner with the proposed fix and reply, including
   findings "outside the diff"; post and resolve nothing yourself.
-* Commit messages end with the `Co-Authored-By` line only: no
-  `Claude-Session:` trailer or other session links.
+* No AI attribution in commits or pull requests: no `Co-Authored-By`,
+  "Generated with" or session links.
 * Check a pushed commit's build:
   `gh api repos/amery/ournations/commits/<sha>/check-runs`.
 * Deferred features are the checklist under the README's Roadmap.
 
 ## Style (@poupe/eslint-config via @nuxt/eslint)
 
-* Single quotes, semicolons, 2-space indent, 1tbs, `(arg) =>` always parenthesised
+* Single quotes, semicolons, 2-space indent, 1tbs, `(arg) =>` always
+  parenthesised
 * Multiline interface members: no delimiters
 * **Kebab-case filenames everywhere**, including components (`globe-canvas.vue`)
 * Perfectionist sorts imports, object keys, interface members, union types,
@@ -101,8 +102,10 @@ Run lint + typecheck + build before every commit.
 
 ```text
 app/app.vue                  shell: brand, docks
+app/assets/css/main.css      colour variables, panels, MapLibre's controls
 app/divisions/               one file per kind of division + index.ts registry
   types.ts                   DivisionDefinition, defineDivision, DataFile
+  common.ts                  shared helpers: fonts, credits, hsl, hatch, zoomRamp
 app/components/
   globe-canvas.vue           MapLibre map, inside <ClientOnly> in app.vue
   layer-control.vue          toggles, opacity, auto-lens
@@ -134,9 +137,9 @@ public/fonts                 generated; committed (same-origin glyphs)
 Adding a kind of division = one file in `app/divisions/` + one entry in
 `DIVISIONS` (array order = bottom to top; object-key order is meaningless
 because perfectionist sorts keys), plus `scripts/divisions/<key>.mjs` in
-ournations-data for its rows. Nothing else should name a division: the style, panel,
-inspector, hover and scrubber iterate the registry. Put derived values
-(colours, labels) in the data build, not the client.
+ournations-data for its rows. Nothing else should name a division: the
+style, panel, inspector, hover and scrubber iterate the registry. Put
+derived values (colours, labels) in the data build, not the client.
 
 * Rows: every row has a unique `id` (promoted to the feature id); time
   slices share an `entity` and carry `from` (inclusive) / `to` (exclusive)
@@ -171,8 +174,9 @@ inspector, hover and scrubber iterate the registry. Put derived values
 
 * **SSR must not `$fetch('/data/…')`** on Workers: static assets are
   served by the ASSETS binding, not Nitro, so the internal request recurses
-  into the renderer (OOM). `loadDataRelease` uses `fetch` with an absolute
-  URL; a relative `NUXT_PUBLIC_DATA_BASE` is for local development only.
+  into the renderer until it runs out of memory. `loadDataRelease` uses
+  `fetch` with an absolute URL; a relative `NUXT_PUBLIC_DATA_BASE` is for
+  local development only.
 * GeoJSON sources are URLs fetched by MapLibre's worker.
 * **MapLibre worker**: import `maplibre-gl/dist/maplibre-gl-worker.mjs?url`
   and call `setWorkerUrl` — Vite does not emit it otherwise.
@@ -216,11 +220,12 @@ inspector, hover and scrubber iterate the registry. Put derived values
 * Wrangler `build.command` runs `npm run build` before deploy/dev. A running
   `wrangler dev` rebuilds on change and holds Nuxt's build lock — stop it
   before running `nuxt build` manually.
-* ESLint 10 resolves configs per directory: `.nuxt/**` must stay ignored.
+* ESLint 10 resolves configurations per directory: `.nuxt/**` must stay ignored.
 * Workers Builds deploys non-production branches with `npx wrangler
   preview` (Previews, open beta; one per branch, named after it). It fails
   instantly unless `wrangler.jsonc` has a `previews` block (empty is fine).
-  Build status per commit: `gh api repos/amery/ournations/commits/<sha>/check-runs`.
+  Build status per commit:
+  `gh api repos/amery/ournations/commits/<sha>/check-runs`.
 
 ## Testing locally (cloud container)
 

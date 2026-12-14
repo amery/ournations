@@ -18,7 +18,7 @@
   },
   "observability": { "enabled": true },
   // Keep in sync with the dashboard: production on ournations.apptly.workers.dev
-  // (plus custom domains), previews on <version>-ournations.apptly.workers.dev.
+  // (plus custom domains), previews on <branch>-ournations.apptly.workers.dev.
   "workers_dev": true,
   "preview_urls": true,
   // Workers Builds runs `npx wrangler preview` for non-production branches
