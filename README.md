@@ -83,11 +83,13 @@ claims Natural Earth notes keep its state and are hatched with its note.
 ### Trying other data
 
 `NUXT_PUBLIC_DATA_BASE` pins a release instead of the current one:
-`https://data.ournations.earth/v/<hash>` (ournations-data's
-`npm run publish:r2` prints it), or `/data` for files in `public/data/`,
-for local development. `data/` is ournations-data as a git submodule, for
-working on both together (`git submodule update --init --checkout data`);
-the app doesn't read it.
+`https://data.ournations.earth/v/<hash>`
+([ournations-data](https://github.com/amery/ournations-data)'s
+`pnpm publish:r2` prints it), or `/data` for files in `public/data/`, for
+local development. `data/` is ournations-data as a git submodule, for
+working on both together; the app doesn't read it.
+`git submodule update --init --recursive --checkout data` fetches it with
+its sources, about 4.7 GB checked out.
 
 ### Cultural layer: what it is and isn't
 
@@ -101,9 +103,10 @@ approximation gets wrong, and the inspector labels them as approximate.
 
 ### Licences
 
-* Data — by directory, see ournations-data's `LICENSE.md`: Natural Earth
-  public domain; historical-basemaps GPL-3.0 (the historical rows too); our
-  curation and the other rows CC BY-SA 4.0
+* Data — by directory, see ournations-data's
+  [`LICENSE.md`](https://github.com/amery/ournations-data/blob/main/LICENSE.md):
+  Natural Earth public domain; historical-basemaps GPL-3.0 (the historical
+  rows too); our curation and the other rows CC BY-SA 4.0
 * Terrain tiles — Mapzen / AWS Open Data (see their attribution terms)
 * Noto Sans glyphs — SIL OFL, via protomaps/basemaps-assets
 
@@ -123,6 +126,9 @@ pnpm clean            # remove .nuxt, .output, .wrangler and node_modules
 `packageManager` in `package.json` pins the pnpm version, and pnpm
 switches to it when started with another. Node 24 and earlier include
 corepack: `corepack enable` puts `pnpm` on your path.
+
+The data has its own repository and commands, run with pnpm too: see
+[ournations-data's README](https://github.com/amery/ournations-data#commands).
 
 ## Deploy (Cloudflare Workers)
 

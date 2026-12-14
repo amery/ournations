@@ -11,12 +11,13 @@ deploys production via Workers Builds; other branches get preview URLs at
 `ournations.earth` itself, only `data.ournations.earth`.
 
 The data lives in its own repository, `amery/ournations-data` (sources,
-curation, rows, publishing; see its CLAUDE.md). It publishes to R2 at
+curation, rows, publishing; see its AGENTS.md). It publishes to R2 at
 `data.ournations.earth`; the app reads its data there, starting from
 `release.json`. `data/` here is that repository as a git submodule, for
 working on both together; the app doesn't read it, and normal clones and
-Workers Builds don't fetch it (`update = none`). To fetch it:
-`git submodule update --init --checkout data`.
+Workers Builds don't fetch it (`update = none`). To fetch it with its
+sources (shallow git submodules, about 4.7 GB checked out):
+`git submodule update --init --recursive --checkout data`.
 
 ## Editorial principles
 
@@ -58,12 +59,13 @@ switches to it when started with another. `pnpm-workspace.yaml` holds
 pnpm's settings: `overrides`, and `allowBuilds`, the packages whose
 install scripts may run. After changing dependencies: `pnpm clean`, then
 `pnpm dedupe` (`clean` runs rimraf, so on a fresh checkout
-`pnpm install` comes first). ournations-data in `data/` uses npm.
+`pnpm install` comes first). ournations-data in `data/` uses pnpm too,
+with its own `packageManager`.
 
 To try data that isn't the current release: `NUXT_PUBLIC_DATA_BASE` set to
 `https://data.ournations.earth/v/<hash>` (from ournations-data's
-`npm run publish:r2`), or to `/data` with `public/data` linked to the
-submodule's build (`ln -s ../data/dist public/data` after `npm run build`
+`pnpm publish:r2`), or to `/data` with `public/data` linked to the
+submodule's build (`ln -s ../data/dist public/data` after `pnpm build`
 in `data/`).
 
 Run `pnpm precommit` (lint, type check, then build) before every commit.
