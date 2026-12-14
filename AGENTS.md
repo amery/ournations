@@ -46,6 +46,7 @@ pnpm lint             # eslint --fix .
 pnpm lint:check       # eslint . (must pass)
 pnpm typecheck        # nuxt typecheck (must pass)
 pnpm build            # nuxt build
+pnpm precommit        # lint, typecheck, then build
 pnpm cf:preview       # wrangler dev (runs build first via build.command)
 pnpm cf:deploy        # wrangler deploy (runs build first)
 pnpm glyphs           # label glyphs → public/fonts/ (committed)
@@ -65,7 +66,7 @@ To try data that isn't the current release: `NUXT_PUBLIC_DATA_BASE` set to
 submodule's build (`ln -s ../data/dist public/data` after `npm run build`
 in `data/`).
 
-Run lint + typecheck + build before every commit.
+Run `pnpm precommit` (lint, type check, then build) before every commit.
 
 ## Pull requests and commits
 
@@ -80,7 +81,7 @@ Run lint + typecheck + build before every commit.
 * Push when the work is finished and checked locally, not along the
   way: each push to a pull request spends a CodeRabbit review, and its
   free allowance runs out. Batch fixes into one push.
-* Every commit must build and deploy on its own (lint + typecheck + build).
+* Every commit must build and deploy on its own (`pnpm precommit`).
   Workers Builds builds only the newest commit of each push (production
   for `main`, a Preview per branch), so check the others locally.
   Fold fixes into the commit they fix, never as extra commits:

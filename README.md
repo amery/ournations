@@ -115,6 +115,7 @@ pnpm dev              # http://localhost:3000
 pnpm lint             # @poupe/eslint-config via @nuxt/eslint, with fixes
 pnpm lint:check       # reports without fixing
 pnpm typecheck
+pnpm precommit        # lint, typecheck, then build
 pnpm glyphs           # label glyphs → public/fonts/ (committed)
 pnpm clean            # remove .nuxt, .output, .wrangler and node_modules
 ```
