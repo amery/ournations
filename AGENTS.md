@@ -1,4 +1,7 @@
-# CLAUDE.md — Our Nations
+# AGENTS.md
+
+This file guides AI coding assistants (Claude Code, GitHub Copilot, Cody
+and others) working in this repository.
 
 3D globe of cultural, linguistic and Indigenous nations. Live at
 <https://ournations.earth> (Cloudflare Workers; `ournations.eu` redirects
