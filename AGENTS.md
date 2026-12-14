@@ -97,7 +97,8 @@ Run `pnpm precommit` (lint, type check, then build) before every commit.
   "Generated with" or session links.
 * Check a pushed commit's build:
   `gh api repos/amery/ournations/commits/<sha>/check-runs`.
-* Deferred features are the checklist under the README's Roadmap.
+* Deferred features are the checklists under the README's Sources and
+  Roadmap.
 
 ## Style (@poupe/eslint-config via @nuxt/eslint)
 

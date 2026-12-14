@@ -18,4 +18,18 @@ export default withPoupe(withNuxt(), {
     'css/no-invalid-properties': ['error', { allowUnknownVariables: true }],
     'css/use-baseline': ['error', { allowProperties: ['accent-color', 'backdrop-filter'] }],
   },
+}, {
+  files: ['**/*.md'],
+  rules: {
+    'markdownlint/md013': ['error', {
+      code_block_line_length: 120,
+      code_blocks: true,
+      heading_line_length: 80,
+      headings: true,
+      line_length: 80,
+      stern: false,
+      strict: true,
+      tables: false,
+    }],
+  },
 });
