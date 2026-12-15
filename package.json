@@ -6,13 +6,15 @@
   "description": "Our Nations — a 3D globe of cultural, linguistic and Indigenous nations, with time-drift historical polities and modern borders as a removable overlay.",
   "scripts": {
     "build": "nuxt build",
+    "cf:deploy": "wrangler deploy",
     "cf:preview": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "clean": "rimraf .nuxt .output .wrangler node_modules",
     "dev": "nuxt dev",
     "glyphs": "node scripts/fetch-glyphs.mjs",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint --fix .",
+    "lint:check": "eslint .",
     "postinstall": "nuxt prepare",
+    "precommit": "run-s lint typecheck build",
     "preview": "nuxt preview",
     "typecheck": "nuxt typecheck"
   },
@@ -30,8 +32,14 @@
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
+    "npm-run-all2": "^9.1.0",
+    "rimraf": "^6.1.5",
     "typescript": "~6.0.3",
     "vue-tsc": "^3.4.1",
     "wrangler": "^4.173.1"
-  }
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "packageManager": "pnpm@11.29.1+sha512.c13adfdbf6ba9addb9714ca4dc9538819d49c16ed3f142ff1d509c259df825378f6884aa6c673b0c67ded5d08e7ca5e052393a4d638f72ef3981472989836c73"
 }

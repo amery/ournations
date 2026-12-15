@@ -1,0 +1,29 @@
+# Validates renovate.json when a push or a pull request changes it. Pull
+# requests from this repository are covered by their push.
+name: renovate-config-validator
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'renovate.json'
+  pull_request:
+    paths:
+      - 'renovate.json'
+
+jobs:
+  renovate-config-validator:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    if: (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
+    steps:
+      - uses: actions/checkout@v7
+      # The pnpm version comes from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # Without its native module, re2 falls back to RegExp, and the
+      # validator warns that regex validation may be inaccurate.
+      - run: pnpm dlx --allow-build=re2 --package=renovate renovate-config-validator --strict

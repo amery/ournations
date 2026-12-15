@@ -5,7 +5,7 @@ import globals from 'globals';
 import withNuxt from './.nuxt/eslint.config.mjs';
 
 export default withPoupe(withNuxt(), {
-  ignores: ['.nuxt/**', '.output/**', '.wrangler/**', 'data/**', 'public/data/**'],
+  ignores: ['.nuxt/**', '.output/**', '.tmp/**', '.wrangler/**', 'data/**', 'public/data/**'],
 }, {
   files: ['app/**/*.{ts,vue}'],
   languageOptions: { globals: globals.browser },
@@ -17,5 +17,19 @@ export default withPoupe(withNuxt(), {
   rules: {
     'css/no-invalid-properties': ['error', { allowUnknownVariables: true }],
     'css/use-baseline': ['error', { allowProperties: ['accent-color', 'backdrop-filter'] }],
+  },
+}, {
+  files: ['**/*.md'],
+  rules: {
+    'markdownlint/md013': ['error', {
+      code_block_line_length: 120,
+      code_blocks: true,
+      heading_line_length: 80,
+      headings: true,
+      line_length: 80,
+      stern: false,
+      strict: true,
+      tables: false,
+    }],
   },
 });

@@ -19,6 +19,7 @@ public/data
 
 # Misc
 .DS_Store
+.tmp
 .env
 .env.*
 !.env.example
